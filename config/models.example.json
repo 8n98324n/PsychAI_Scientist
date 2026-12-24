@@ -1,0 +1,13 @@
+[
+  {
+    "id": "m_local_ollama",
+    "type": "api",
+    "provider": "ollama",
+    "name": "Local Offline Model (Ollama)",
+    "modelId": "qwen2.5:7b",
+    "baseUrl": "http://127.0.0.1:11434/v1",
+    "enabled": true,
+    "costIn": 0.0,
+    "costOut": 0.0
+  }
+]

@@ -1,0 +1,28 @@
+[project]
+name = "psychai-research-assistant"
+version = "1.0.0"
+description = "PsychAI Research Assistant (PsychAI RA) — End-to-End Multimodal Psychology & Affective Computing Research Workbench"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy>=1.26,<2.2",
+    "pandas>=2.1",
+    "scipy>=1.11",
+    "scikit-learn>=1.4",
+    "statsmodels>=0.14",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "pillow>=10.0",
+    "imageio>=2.34",
+    "imageio-ffmpeg>=0.5",
+    "openpyxl>=3.1",
+    "python-docx>=1.1",
+    "pypdf>=4.0",
+    "networkx>=3.2",
+    "opencv-python-headless>=4.9",
+    "mediapipe>=0.10.14",
+    "opensmile>=2.5",
+    "dlib-bin>=19.24",
+    "imutils>=0.5.4",
+    "soundfile>=0.12",
+]

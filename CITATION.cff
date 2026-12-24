@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+type: software
+message: "If you use PsychAI Scientist in your research, software, or publications, please cite it using the metadata from this file."
+title: "PsychAI Scientist: An Open-Source End-to-End AI Workbench for Psychology & Multimodal Behavioral Research"
+abstract: >-
+  PsychAI Scientist is a zero-code, local-first, end-to-end AI research
+  workbench for psychology and multimodal behavioral science. Built on top of
+  the deterministic psychai core library, it integrates literature auditing,
+  study design, nine-modality behavioral feature extraction, multimodal fusion,
+  statistical and psychometric modeling, scientific falsification checks, and
+  bilingual academic manuscript drafting.
+authors:
+  - family-names: "Liu"
+    given-names: "Ivan"
+    orcid: "https://orcid.org/0000-0001-8171-9356"
+version: "0.2.0"
+date-released: "2026-12-24"
+license: "AGPL-3.0"
+repository-code: "https://github.com/8n98324n/PsychAI_Scientist"
+url: "https://github.com/8n98324n/PsychAI_Scientist"
+keywords:
+  - psychology
+  - behavioral-science
+  - research-assistant
+  - multimodal-analysis
+  - affective-computing
+  - large-language-models
+  - reproducible-research

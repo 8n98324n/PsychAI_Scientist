@@ -1,0 +1,200 @@
+[
+  {
+    "id": "designer_seed_1",
+    "scope": "designer",
+    "category": "工具設計規格",
+    "title": "可視化作圖併入論文與聯審階段",
+    "rule": "不將可視化作圖拆成獨立階段，而是併入第 5 階段（論文、作圖與反覆聯審），讓研究者邊修稿邊重繪 300 DPI 圖表。",
+    "badExample": "",
+    "goodExample": "",
+    "enabled": true,
+    "createdAt": "2026-12-19 08:25"
+  },
+  {
+    "id": "designer_seed_2",
+    "scope": "designer",
+    "category": "工具設計規格",
+    "title": "支援多專案與任意階段切入",
+    "rule": "允許同時建立多個獨立研究想法，並支援從階段 1–5 任一階段切入（例如已有現稿時直接從階段 5 開始反覆審修）。",
+    "badExample": "",
+    "goodExample": "",
+    "enabled": true,
+    "createdAt": "2026-12-19 08:25"
+  },
+  {
+    "id": "designer_seed_3",
+    "scope": "designer",
+    "category": "工具設計規格",
+    "title": "送出失敗自動填回最後輸入",
+    "rule": "對話呼叫模型失敗時，自動將使用者最後一次輸入填回對話框並聚焦，避免重打且不產生重複氣泡。",
+    "badExample": "",
+    "goodExample": "",
+    "enabled": true,
+    "createdAt": "2026-12-19 08:25"
+  },
+  {
+    "id": "designer_seed_4",
+    "scope": "designer",
+    "category": "工具設計規格",
+    "title": "程式與模組唯一性（雙軌共用文獻與假設階段）",
+    "rule": "系統性綜述與實證研究的第 1 階段「文獻與假設」必須共用完全相同的單一程式模組（renderStage1 與後端 /api/stage1/*），絕不複製維護兩套程式碼。",
+    "badExample": "",
+    "goodExample": "",
+    "enabled": true,
+    "createdAt": "2026-12-19 22:56"
+  },
+  {
+    "id": "designer_seed_5",
+    "scope": "designer",
+    "category": "工具設計規格",
+    "title": "全功能統一內嵌式即時進度匯報（仿 Antigravity）",
+    "rule": "所有非同步與模型呼叫功能（包含對話、緒論生成／改寫、文獻一鍵查核、文獻檢索、假設評估、多模型聯審、本機 Agent）皆必須在操作當處內嵌仿 Antigravity 風格的即時思考與進度卡片（旋轉圖示＋即時讀秒＋逐步里程碑），完成後收合為可展開紀錄，絕不讓使用者面對無回應的畫面。",
+    "badExample": "按下按鈕後僅閃過一條 toast 或畫面完全靜止，無法得知進度。",
+    "goodExample": "按鈕下方或氣泡內即時顯示旋轉圖示、跳動讀秒與每一步執行進度，完成後收合為 Thought for X.Xs。",
+    "enabled": true,
+    "createdAt": "2026-12-19 23:34"
+  },
+  {
+    "id": "designer_seed_6",
+    "scope": "designer",
+    "category": "工具設計規格",
+    "title": "緒論變動自動同步參考文獻清單（新引用預設未審核）",
+    "rule": "每次生成、討論修訂或手動編輯緒論時，必須自動掃描內文所有引用並同步至「文獻清單及檢核」；任何新加入的參考文獻在尚未執行審核前，狀態一律標記為「未審核（unverified）」，並於查核後標示全文取得狀態與 Google Scholar 連結。",
+    "badExample": "改完緒論後參考文獻清單未同步更新，或把未查核的新引用標成已通過。",
+    "goodExample": "緒論一更新，新加入的引用立刻出現在文獻清單頂端並標示「🆕 未審核」，待一鍵查核驗證。",
+    "enabled": true,
+    "createdAt": "2026-12-20 08:08"
+  },
+  {
+    "id": "designer_seed_7",
+    "scope": "designer",
+    "category": "工具設計規格",
+    "title": "全站仿 Antigravity 雙欄互動哲學（左結果、右對話、設定集中化）",
+    "rule": "階段 1 採整頁 5 分頁（發想、緒論、文獻檢核、假設、品質檢測），每分頁嚴格採「左欄＝進度與結果｜右欄＝操作與對話」；作圖移入階段 4 改名「可視化」採對話作圖；階段 5 改名「論文撰寫」採對話修稿，第一步先決定不鎖定期刊／選領域／鎖定目標期刊；所有模型、聯審池與作圖偏好設定統一集中於右上角「⚙ 設定」。",
+    "badExample": "在論文撰寫頁塞滿模型與作圖參數控制台，或將操作與結果混在同一欄。",
+    "goodExample": "左欄專注呈現稿件/圖表/清單結果，右欄專注仿 Antigravity 對話操作，所有設定集中於 ⚙ 設定。",
+    "enabled": true,
+    "createdAt": "2026-12-20 08:08"
+  },
+  {
+    "id": "designer_acad_1",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "緒論漏斗結構與嵌入式分節假設（PS-035 金標準）",
+    "rule": "緒論採嚴謹漏斗結構（1.1 → 1.2 → 1.3 → 1.4 研究理據與研究假設），將 1.4 拆為 3–4 個主題小節（1.4.1–1.4.4），每一小節先完整鋪陳該理論路徑的理據與文獻證據，再於該小節末尾立即以「據此，本研究提出假設：」提出僅屬於該路徑的 1–2 條精簡假設（總假設維持 3–4 組，嚴禁教科書式條列或文末堆砌清單）。主文核心分析嚴禁標註為「探索性分析」。",
+    "badExample": "1.1 什麼是微表情；文末一次堆疊 12 條假設，並把核心分析標為探索性分析。",
+    "goodExample": "1.4.1 鋪陳跨模態時間同步理論缺口 → 緊接提出 H1；1.4.2 鋪陳表徵校準機制 → 緊接提出 H2a/H2b。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_2",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "假設重要度優先排序＋純構念零數據集名",
+    "rule": "假設（H1, H2, H3...）必依「理論與貢獻重要度」排序（核心貢獻置於 H1，嚴禁依實驗流程或管線順序）。每條假設必為單句、單一構念、自然統計對立假設（H1/Ha）語氣；研究目的、研究問題與假設中「嚴禁出現任何具體數據集名或模型名」（數據集與模型僅屬方法章節之驗證樣本）。亦禁止使用粗體整句句號當段首小標。",
+    "badExample": "**心理學視角：情緒很複雜。** H1：在 MELD 與 CH-SIMS-v2 上 Qwen2.5-Omni 比 GPT-4o 準確率更高且延遲更低。",
+    "goodExample": "H1：相較於單一模態線索，整合亞秒級臉部微表情與微聲音變動能顯著提升真實情緒掩飾的辨識準確度。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_3",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "主文與附錄分離＋方法結果邊界＋圖文零重複",
+    "rule": "主文僅保留核心假設檢驗；效度防線、ICC 校準、基線平衡、敏感度與次群組穩健性一律移至附錄（Method/Results/Conclusion 同步移動）。Methods 僅描述事前計畫，嚴禁提前引用 Results 結果。Results 採視覺優先，所有關鍵數值、CI 與 p 值直接標於圖上，且「圖中或表中已顯示的數字，內文絕不重複」，正文只詮釋實質方向與核心結論。",
+    "badExample": "在 Methods 寫「因 Results 發現模型 X 失效故補做分析」；在 Results 內文把圖中已標的 15 個 p 值與 CI 全部重唸一遍。",
+    "goodExample": "Methods 僅陳述事前設計；Results 寫「如圖 2 所示，跨模態融合顯著優於單模態基線」，僅補充圖上未顯示之必要統計量。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_4",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "繁中初稿 3,000 字下限、全英文圖表與 APA 6 單槽精選引用",
+    "rule": "中文初稿一律使用繁體中文（嚴禁簡體），緒論與討論初稿各「不得少於 3,000 中文字」（寧長勿短，系統比較文獻）；無論正文為中文或英文，「所有圖與表一律使用英文」；預設遵循 APA 6 格式。單一引用槽僅保留 1 篇文獻（先篩 citations > 100 取最新者，無則取最高引者），文內引用與文末參考文獻 1-to-1 嚴格同步、零冗餘。",
+    "badExample": "緒論僅寫 800 字、用簡體字、圖表用中文標題、同一括號堆疊 6 篇文獻。",
+    "goodExample": "繁體中文緒論 3,200+ 字深度文獻比較、全英文圖表、每個引用槽僅留 1 篇最代表性 APA 6 文獻。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_5",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "期刊 AI 繪圖合規分流、3× 超大字體與圖表緊鄰首提位置",
+    "rule": "所有數據統計圖一律用純 Python（matplotlib/seaborn）從驗證數據繪製；所有概念圖與實驗流程圖一律用 PowerPoint（.pptx 匯出 300 DPI）繪製，嚴禁使用 AI 生圖工具。統計圖採 3× 超大字體、無內建頂部標題、極簡圖說、關鍵統計值直接標註圖上；預測／文字／動態研究必附至少 1 張具體真實案例可解釋性圖；每張圖表必緊跟在首次提及該圖表的段落之後。",
+    "badExample": "用 AI 生圖畫實驗流程圖、統計圖字體過小、把所有圖表全塞到文末。",
+    "goodExample": "Python 300-DPI 3× 字體統計圖＋PowerPoint 流程圖＋具體實例圖，緊跟首提段落放置。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_6",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "討論與局限結構（PS-035 金標準）",
+    "rule": "4.1 主要發現依 H1 → H2 → H3 順序逐一展開，每段開頭直接宣告該假設是否獲得支持，並在同段緊密銜接既有文獻對話、機制詮釋與邊界條件（絕不拆分成重複的結果重述段與獨立文獻段）。4.2 研究局限與未來方向分為 4.2.1–4.2.4 清晰主題小節；5 結論以 2–3 段精煉總結。",
+    "badExample": "4.1 把所有結果再摘要一次，4.2 才另外討論與文獻的關係。",
+    "goodExample": "4.1 每段開頭即宣告「本研究數據支持 H1...」，當段立即對照既有文獻並闡述心理機制。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_7",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "英文作者個人文風指紋（嚴禁 LLM 套話）",
+    "rule": "英文稿均句長維持 20–23 字，少用破折號（—）；主語優先用 this study / in this study 並保持全文第三人稱一致；過渡詞偏好 However / First-Second-Finally / Although / Therefore / In contrast；動詞偏好 use / measure / assess / show / compare / predict / indicate 與 compared to；嚴禁 LLM 腔調詞彙（Crucially, Collectively, Notably, decisively, rescues, slashed, unlocked, leverage, delve, multifaceted）。",
+    "badExample": "Crucially, we leverage a multifaceted paradigm that decisively unlocks and rescues affective prediction.",
+    "goodExample": "However, this study uses a multimodal design to compare facial and vocal cues, and the results indicate higher accuracy compared to single-modality baselines.",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_8",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "三格式輸出、Word 細粒度修訂版與雙語審校協議",
+    "rule": "每次稿件輸出皆同時產出 .docx、.pdf、.md（命名 <專案名>_<對話名>.<ext>），且每次改稿必同步輸出 Microsoft Word 原生字元級修訂版（TrackRevisions=True）。透過繁中審讀版修改英文稿時，先 diff 中文直接修改與 Word 批註，直接改寫英文原稿（絕不中翻英回譯），每輪同步輸出英文 Clean + Tracked + 全新無修訂痕跡之繁中審讀版。",
+    "badExample": "只輸出 .md 或把整段刪掉重貼當作修訂，或將中文審讀版直接機翻回英文。",
+    "goodExample": "同步交付三格式＋Word 細粒度修訂版；英文原稿作為唯一真相來源，改畢重譯乾淨繁中審讀版。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_9",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "參考文獻四欄查核表與真實原文逐字摘錄",
+    "rule": "參考文獻查核必產出 4 欄表：參考文獻與核驗狀態、本文使用之處（中文版）、引用原因（中文說明）、原始英文文獻「真實逐字摘錄」（嚴禁憑記憶捏造或改寫冒充引文）。優先比對中央文獻庫 _Paper_Index.csv 載入本機 PDF，缺漏者合法抓取 OA PDF 歸檔，付費牆文獻產出 DOI＋Google Scholar 連結表。",
+    "badExample": "憑印象編造英文原文摘錄，或跳過文內與文末引用 1-to-1 核對。",
+    "goodExample": "逐篇核驗 DOI 與本機 PDF／OA 全文，列出真實逐字摘錄與漏列／未引用清單。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_10",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "一鍵可復現 GitHub 程式碼打包規範",
+    "rule": "定稿必附自包含 github_reproduction_package/（單一入口 .ipynb 全程相對路徑並實測 Run All 零錯誤、去識別化 data/、清晰英文註解、README.md 與 requirements.txt）；論文附錄僅放精簡程式碼結構與使用指南，不傾倒原始碼。",
+    "badExample": "程式碼含 C:\\Users\\... 硬編碼路徑或未實測執行。",
+    "goodExample": "相對路徑 data/ 與 figures/，Run All 零錯誤重現全部主文與附錄圖表。",
+    "enabled": true,
+    "createdAt": "2026-12-19 09:20"
+  },
+  {
+    "id": "designer_acad_11",
+    "scope": "designer",
+    "category": "學術論文寫作規範",
+    "title": "全文禁用粗體（嚴禁於論文正文使用任何粗體格式）",
+    "rule": "論文全文（緒論、方法、結果、討論、結論與圖表說明）一律嚴禁使用任何粗體格式（禁止 **...**、__...__ 或 Word 粗體強調）；不得將關鍵詞、假設編號、統計數字、模型名稱或段首詞句加粗，僅透過標準章節標題層級與流暢純散文段落區分結構。",
+    "badExample": "本研究發現 **Agentic 策略** 顯著提升 **4 類準確率（.758）**，支持 **H1**。",
+    "goodExample": "本研究發現 Agentic 策略顯著提升四類準確率（.758），支持 H1。",
+    "enabled": true,
+    "createdAt": "2026-12-22 18:22"
+  }
+]

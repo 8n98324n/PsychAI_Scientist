@@ -1,0 +1,7 @@
+{
+  "tencentSurveyUrl": "https://wj.qq.com/",
+  "googleFormUrl": "https://docs.google.com/forms/",
+  "githubIssuesUrl": "",
+  "supportHintZhCN": "点击按钮会自动复制已脱敏的诊断报告并打开腾讯问卷，进入问卷后直接粘贴 (Ctrl+V) 提交即可。",
+  "supportHintGlobal": "點擊按鈕會自動複製已脫敏的診斷報告並開啟 Google 表單，進入表單後直接貼上 (Ctrl+V) 提交即可。"
+}

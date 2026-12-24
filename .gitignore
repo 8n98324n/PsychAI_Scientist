@@ -1,0 +1,16 @@
+# Personal runtime data & secrets (NEVER commit)
+projects/
+datasets_downloads/
+config/secrets.env
+config/*.local.json
+*.local.ini
+config/personal_skills.json
+config/finetune_pairs.jsonl
+
+# Python & build artifacts
+.runtime/
+__pycache__/
+*.py[cod]
+*.exe
+.DS_Store
+Thumbs.db
