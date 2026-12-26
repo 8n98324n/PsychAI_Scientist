@@ -75,6 +75,8 @@ sys.path.insert(0, str(BACKEND_DIR))
 for _psychai_src in (
     ROOT_DIR.parent / "psychai" / "src",
     ROOT_DIR.parent / "psychai" / "psychai" / "src",
+    ROOT_DIR / ".runtime" / "psychai" / "psychai-main" / "src",
+    ROOT_DIR / ".runtime" / "psychai" / "psychai-main" / "psychai" / "src",
 ):
     if _psychai_src.exists() and str(_psychai_src) not in sys.path:
         sys.path.insert(0, str(_psychai_src))
