@@ -4397,7 +4397,7 @@ function renderStage4() {
       ]);
       const g3Unimodal = renderGroup("3. 🎯 單模態分析", [
         ...renderAllRuns("facial_expression"),
-        ...["audio", "physio", "eye_tracking", "thermal", "pose", "gait", "cardiac", "eda", "eeg"].flatMap(mk => renderAllRuns(`unimodal_${mk}`)),
+        ...["micro_expression", "audio", "physio", "eye_tracking", "thermal", "pose", "gait", "cardiac", "eda", "eeg"].flatMap(mk => renderAllRuns(`unimodal_${mk}`)),
       ]);
       const g4Multimodal = renderGroup("4. 🧬 多模態分析", [
         ...["early", "late", "stacking", "weighted_attention", "hybrid"].flatMap(sk => renderAllRuns(`multimodal_fusion_${sk}`)),

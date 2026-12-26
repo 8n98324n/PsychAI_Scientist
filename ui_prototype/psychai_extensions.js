@@ -540,7 +540,7 @@
     micro_expression: {
       cardId: "unimodal_micro_expression",
       title: "⚡ 微表情識別 · 光流應變與起始–峰值–消退 (Onset–Apex–Offset) 分析（psychai · 1→2→3）",
-      p1Title: "微表情 Onset–Apex–Offset 關鍵幀光流熱圖與 ≤500ms 時序偵測曲線",
+      p1Title: "人臉影片即時光流箭頭標示與 ≤500ms 微表情動態偵測動畫 (GIF)",
       p2Title: "微表情頻率、持續時間、峰值應變 (Optical Strain) 與左右臉不對稱特徵清單",
       p3Title: "與主要應變項 (DV) 之單變量統計關聯",
       accent: "#e11d48",

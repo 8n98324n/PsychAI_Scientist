@@ -141,15 +141,17 @@ PsychAI Scientist 提供 **三種方式** 快速取得與掛載研究資料（�
 
 本專案採用 **GNU Affero General Public License v3.0（AGPL-3.0）** 開源授權，完整條款請參閱 [`LICENSE`](./LICENSE)。
 
-若您在研究、軟體或學術論文中使用 PsychAI Scientist，請點擊 GitHub 右側的 **「Cite this repository」** 或參考 [`CITATION.cff`](./CITATION.cff) 引用本專案：
+若您在研究、軟體或學術論文中使用 PsychAI Scientist，請引用以下文獻（亦可點擊 GitHub 右側的 **「Cite this repository」** 或參考 [`CITATION.cff`](./CITATION.cff)）：
+
+> Liu, I., Zhong, Q., Lin, L., Qiu, T., Lu, B., Kao, M.-H., & Ni, S. (2026). Addressing the psychological small-sample problem with multimodal large language models: Evidence from moral emotion recognition studies. *PsyArXiv*. https://doi.org/10.31234/wzffu_v1
 
 ```bibtex
-@software{liu2026psychaira,
-  author  = {Liu, Ivan},
-  title   = {PsychAI Scientist: An Open-Source End-to-End AI Workbench for Psychology \& Multimodal Behavioral Research},
-  version = {0.2.0},
+@article{liu2026psychai,
+  author  = {Liu, Ivan and Zhong, Qi and Lin, Lufeng and Qiu, Tong and Lu, Bin and Kao, Ming-Hung and Ni, Shiguang},
+  title   = {Addressing the Psychological Small-Sample Problem with Multimodal Large Language Models: Evidence from Moral Emotion Recognition Studies},
+  journal = {PsyArXiv},
   year    = {2026},
-  license = {AGPL-3.0},
-  url     = {https://github.com/8n98324n/PsychAI_Scientist}
+  doi     = {10.31234/wzffu_v1},
+  url     = {https://doi.org/10.31234/wzffu_v1}
 }
 ```
