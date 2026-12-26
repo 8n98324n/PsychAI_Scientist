@@ -270,23 +270,26 @@ function toggleProjectResearchOption(optKey) {
 }
 
 function getActiveStages() {
+  const reg = window.PsychAIStageRegistry;
+  const appProf = reg ? reg.getActiveProfile() : null;
   const prof = getResearchProfile();
-  if (STATE.researchTrack === "review" || prof.category === "review") {
+  if ((!appProf || appProf.allowReviewTrack) && (STATE.researchTrack === "review" || prof.category === "review")) {
     const isMeta = prof.id === "review_meta";
     return STAGES_SR.map(s => {
       if (s.id === 5) {
         return isMeta
-          ? { ...s, title: "元分析與可視化", sub: "metafor・效應量合併・森林/漏斗圖" }
-          : { ...s, title: "敘事綜合與可視化", sub: "主題矩陣・證據圖譜・對話可視化" };
+          ? { ...s, displayStep: s.id, title: "元分析與可視化", sub: "metafor・效應量合併・森林/漏斗圖" }
+          : { ...s, displayStep: s.id, title: "敘事綜合與可視化", sub: "主題矩陣・證據圖譜・對話可視化" };
       }
-      return s;
+      return { ...s, displayStep: s.id };
     });
   }
-  return STAGES_EMP.map(s => {
+  const baseStages = STAGES_EMP.map(s => {
     if (s.id === 1) return { ...s, title: prof.enableHypotheses ? "文獻與假設" : (prof.stage1Title || "問題定義與文獻") };
     if (s.id === 2) return { ...s, title: prof.stage2Title || s.title, sub: prof.stage2Sub || s.sub };
     return s;
   });
+  return reg ? reg.getActiveStages(baseStages) : baseStages.map((s, idx) => ({ ...s, displayStep: idx + 1 }));
 }
 
 const API_PRESETS = {
@@ -489,7 +492,7 @@ function estimateAction(actionKey) {
     title = "階段 4.1 · AI 依前文診斷數據並建議分析組合";
     items.push({ label: "對照階段 1/2 假設與階段 3 資料結構推薦分析", ...calcTokenCost(r.statsCoder, 20, 6) });
   } else if (actionKey === "emp_s4_stats") {
-    title = "階段 4.1 · 傳統統計分析工具箱（psychai 函式庫）";
+    title = "階段 4.1 · 統計方法分析工具箱（psychai 函式庫）";
     const mCnt = Math.max(1, (STATE.stage4.selectedStats || []).length);
     items.push(C.localZeroItem(`ANOVA / 階層迴歸 / SEM 路徑圖 / 中介 / Bootstrap / 置換檢定 (${mCnt} 項)`, "psychai.statistics (Python)", "本機確定性統計與 300-DPI 繪圖 $0.00"));
   } else if (actionKey === "emp_s4_unimodal") {
@@ -890,6 +893,9 @@ function renderHeader() {
       subBadge.style.display = "none";
     }
   }
+  if (window.PsychAIStageRegistry) {
+    window.PsychAIStageRegistry.applyProfileToChrome();
+  }
 }
 
 function setResearchTrack(track) {
@@ -964,19 +970,22 @@ function renderStepper() {
     return;
   }
   const stages = getActiveStages();
-  const isSr = STATE.researchTrack === "review";
-  const curId = isSr ? STATE.srStage : STATE.currentStage;
+  const isSr = STATE.researchTrack === "review" && (!window.PsychAIStageRegistry || window.PsychAIStageRegistry.getActiveProfile().allowReviewTrack);
+  const rawCurId = isSr ? STATE.srStage : STATE.currentStage;
+  const curId = (!isSr && window.PsychAIStageRegistry) ? window.PsychAIStageRegistry.ensureValidStage(rawCurId) : rawCurId;
   const doneArr = isSr ? STATE.srCompletedStages : STATE.completedStages;
-  const doneCount = doneArr.length;
-  const pct = Math.round((doneCount / stages.length) * 100);
+  const activeIdSet = new Set(stages.map(s => s.id));
+  const doneCount = doneArr.filter(id => activeIdSet.has(id)).length;
+  const pct = stages.length ? Math.round((doneCount / stages.length) * 100) : 0;
   document.getElementById("globalProgBar").style.width = `${Math.max(pct, 8)}%`;
 
-  let html = stages.map(s => {
+  let html = stages.map((s, idx) => {
     const isAct = curId === s.id;
     const isDone = doneArr.includes(s.id);
+    const stepNum = s.displayStep || (idx + 1);
     return `
       <div class="step-tab ${isAct ? "active" : ""} ${isDone ? "done" : ""}" onclick="goStage(${s.id})">
-        <span class="step-num">${isDone ? "✓" : s.id}</span>
+        <span class="step-num">${isDone ? "✓" : stepNum}</span>
         <div>
           <span class="step-label">${s.title}</span>
           <span class="step-sub">${s.sub}</span>
@@ -998,7 +1007,7 @@ function renderStepper() {
 
 function goStage(id) {
   if (STATE.researchTrack === "review") STATE.srStage = id;
-  else STATE.currentStage = id;
+  else STATE.currentStage = window.PsychAIStageRegistry ? window.PsychAIStageRegistry.ensureValidStage(id) : id;
   saveState();
   renderStepper();
   renderStage();
@@ -1009,19 +1018,22 @@ function markStageComplete(id) {
   const isSr = STATE.researchTrack === "review";
   const doneArr = isSr ? STATE.srCompletedStages : STATE.completedStages;
   const stages = getActiveStages();
+  const stDesc = stages.find(s => s.id === id) || stages[id - 1] || { id, displayStep: id, title: `階段 ${id}` };
+  const dispNum = stDesc.displayStep || id;
+  const stepWord = (window.PsychAIStageRegistry && window.PsychAIStageRegistry.isRemapped()) ? `步驟 ${dispNum}` : `階段 ${dispNum}`;
   if (!doneArr.includes(id)) {
     doneArr.push(id);
     STATE.snapshots.push({
       id: "snap_" + Date.now(),
       stage: id,
       time: new Date().toTimeString().slice(0, 5),
-      label: `[${isSr ? "綜述" : "實證"}] 完成階段 ${id}：${stages[id - 1].title}`,
+      label: `[${isSr ? "綜述" : "實證"}] 完成${stepWord}：${stDesc.title}`,
     });
   }
   saveState();
   renderStepper();
   renderStage();
-  toast(`✓ 階段 ${id}（${stages[id - 1].title}）已標記完成並建立快照！`);
+  toast(`✓ ${stepWord}（${stDesc.title}）已標記完成並建立快照！`);
 }
 
 function rewindSnapshot() {
@@ -1065,13 +1077,24 @@ function renderStage() {
     else renderSrStage5Merged();
     return;
   }
-  const s = Math.min(5, STATE.currentStage);
-  if (s === 1) renderStage1();
+  const reg = window.PsychAIStageRegistry;
+  const s = reg ? reg.ensureValidStage(STATE.currentStage) : Math.min(5, STATE.currentStage);
+  if (STATE.currentStage !== s) STATE.currentStage = s;
+  const mod = reg ? reg.findByCanonicalId(s, "empirical") : null;
+  if (mod) {
+    mod.render();
+  } else if (s === 1) renderStage1();
   else if (s === 2) renderStage2();
   else if (s === 3) renderStage3();
   else if (s === 4) renderStage4();
   else renderStage5Merged();
-  if (s >= 2) injectPriorStageHydrationBanner(s);
+  const hideFirstHydrate = reg && reg.getActiveProfile().hidePriorHydrationForFirstStep && reg.getDisplayStep(s) === 1;
+  if (s >= 2 && !hideFirstHydrate) injectPriorStageHydrationBanner(s);
+  if (reg && reg.isRemapped()) {
+    reg.relabelContainer(document.getElementById("stageSubTabsBar"));
+    reg.relabelContainer(document.getElementById("stageLeft"));
+    reg.relabelContainer(document.getElementById("stageRight"));
+  }
 }
 
 /* ======================== UNIFIED FILE PICKER COMPONENT (PATH INPUT + NATIVE BROWSE) ======================== */
@@ -1378,6 +1401,7 @@ async function runStage5SectionDraft(sectionMode) {
         extraInstruction: extraInstr,
         modelId,
         models: STATE.settings?.models || [],
+        usePersonalStyle: typeof isPersonalWritingStyleEnabled === "function" && isPersonalWritingStyleEnabled(),
       });
       if (res.manuscriptText) {
         s6.manuscriptText = res.manuscriptText;
@@ -1888,7 +1912,8 @@ function renderStage1() {
         <button class="chip-btn" onclick="sendS1QuickReply('請依目前對話整理成 3 條可檢驗的理論假設（H1–H3），準備產出第一版緒論。')">✨ 收斂成 H1–H3 假設</button>
       </div>
       ${renderChatInputBar({ id: "s1ChatInput", placeholder: "輸入你的研究想法、想看到的結果，或回覆 AI 的引導問題...", btnLabel: "送出對話", onSendExpr: "sendS1Chat();" })}
-      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1.5px solid #6ee7b7;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      ${typeof renderWritingStyleToggleBar === "function" ? renderWritingStyleToggleBar("s1_chat") : ""}
+      <div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1.5px solid #6ee7b7;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <span style="font-size:13px;font-weight:700;color:#047857;">✅ 討論收斂完成？下一步產出緒論並自動建立文獻清單：</span>
         <button class="btn btn-success btn-sm" onclick="regenerateIntroFromChat()">✨ 結束討論 → 生成假設與第一版緒論</button>
       </div>`;
@@ -1946,7 +1971,8 @@ function renderStage1() {
         <button class="chip-btn" onclick="sendS1IntroChat('我覺得文獻比較和理論缺口還不夠深，請先給我 2 個加強方向討論。')">💡 深化理論缺口</button>
       </div>
       ${renderChatInputBar({ id: "s1IntroChatInput", placeholder: "輸入對左側緒論的討論意見或修改想法...", btnLabel: "💬 傳送討論", onSendExpr: "sendS1IntroChat();" })}
-      <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;justify-content:space-between;">
+      ${typeof renderWritingStyleToggleBar === "function" ? renderWritingStyleToggleBar("s1_intro") : ""}
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:space-between;">
         <button class="btn btn-purple btn-sm" onclick="applyIntroChatToDraft()">✨ 依討論更新緒論草稿（產出 v${st.introVersions.length + 1}）</button>
         <button class="btn btn-outline btn-sm" onclick="regenerateIntroFromChat()">🔄 重頭重新生成新版</button>
       </div>`;
@@ -1975,7 +2001,41 @@ function renderStage1() {
     const curTargetJournal = st.targetJournal || "";
     const targetConfirmed = !!st.targetJournalConfirmed && !!curTargetJournal;
 
-    const rvals = st.researchValues;
+    const _normRvals = (rawList, hypsList) => {
+      const validHypIds = (hypsList || []).map(h => String(h.id || "").trim()).filter(Boolean);
+      return (Array.isArray(rawList) ? rawList : []).map((raw, idx) => {
+        const vidFallback = `V${idx + 1}`;
+        if (typeof raw === "string") {
+          const s = raw.trim();
+          let dim = "理論貢獻";
+          const dm = s.match(/^[【\[]([^】\]]{2,10})[】\]]\s*/);
+          let body = s;
+          if (dm) { dim = dm[1]; body = s.slice(dm[0].length).trim(); }
+          const parts = body.split(/[：:]/);
+          const title = (parts.length > 1 && parts[0].length <= 36) ? parts[0].trim() : body.slice(0, 28);
+          const desc = (parts.length > 1 && parts[0].length <= 36) ? parts.slice(1).join("：").trim() : body;
+          const autoMapped = validHypIds.filter(hid => new RegExp(`\\b${hid.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}\\b`, "i").test(s));
+          return { id: vidFallback, dimension: dim, title: title || `研究價值 ${idx + 1}`, desc, mappedHyps: autoMapped, strength: "" };
+        }
+        const o = (raw && typeof raw === "object") ? raw : {};
+        const id = String(o.id || o.vid || o.code || vidFallback).trim() || vidFallback;
+        const dimension = String(o.dimension || o.category || o.type || o.aspect || o.dim || "理論貢獻").trim() || "理論貢獻";
+        const desc = String(o.desc || o.description || o.detail || o.details || o.summary || o.content || o.explanation || o.rationale || "").trim();
+        const titleRaw = String(o.title || o.name || o.label || o.heading || o.valueTitle || o.value || "").trim();
+        const title = titleRaw || (desc ? (desc.length > 28 ? desc.slice(0, 28) + "…" : desc) : `研究價值 ${idx + 1}`);
+        let rawMap = o.mappedHyps ?? o.mapped_hyps ?? o.hypotheses ?? o.relatedHyps ?? o.related_hypotheses ?? o.linkedHyps ?? o.hyps ?? [];
+        if (typeof rawMap === "string") rawMap = rawMap.split(/[,，、;\s]+/).map(x => x.trim()).filter(Boolean);
+        let mappedHyps = Array.isArray(rawMap) ? rawMap.map(x => String(x).trim()).filter(Boolean) : [];
+        if (!mappedHyps.length && validHypIds.length) {
+          const combined = `${title} ${desc}`;
+          mappedHyps = validHypIds.filter(hid => new RegExp(`\\b${hid.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}\\b`, "i").test(combined));
+        }
+        const strength = String(o.strength || o.level || o.priority || "").trim();
+        return { ...o, id, dimension, title, desc, mappedHyps, strength };
+      });
+    };
+    const rvals = _normRvals(st.researchValues, st.hypotheses);
+    st.researchValues = rvals;
     const hypIds = st.hypotheses.map(h => h.id);
     const mappedHypSet = new Set();
     rvals.forEach(v => (Array.isArray(v.mappedHyps) ? v.mappedHyps : []).forEach(hid => mappedHypSet.add(hid)));
@@ -2140,7 +2200,7 @@ function renderStage1() {
               <thead>
                 <tr>
                   <th>假設 \\ 研究價值</th>
-                  ${rvals.map(v => `<th title="${esc(v.title)}">${esc(v.id)}<br><span style="font-weight:400;font-size:11px;color:#475569;">${esc((v.dimension || "").slice(0, 6))}</span></th>`).join("")}
+                  ${rvals.map((v, vi) => `<th title="${esc(v.title || `研究價值 ${vi + 1}`)}">${esc(v.id || `V${vi + 1}`)}<br><span style="font-weight:400;font-size:11px;color:#475569;">${esc((v.dimension || "理論貢獻").slice(0, 6))}</span></th>`).join("")}
                 </tr>
               </thead>
               <tbody>
@@ -4037,7 +4097,7 @@ function renderStage4() {
   setStageSubTabs(`
     <button class="stage-page-tab ${pageTab === "analysis" ? "active" : ""}" onclick="STATE.stage4.pageTab='analysis';saveState();renderStage4();">🔬 4.1 數據分析工具箱</button>
     <button class="stage-page-tab ${pageTab === "viz" ? "active" : ""}" onclick="STATE.stage4.pageTab='viz';saveState();renderStage4();">🎨 4.2 可視化（對話作圖） <span class="status-pill pill-teal" style="font-size:11px;">300 DPI · 純 Python</span></button>
-    <button class="stage-page-tab ${pageTab === "falsify" ? "active" : ""}" onclick="STATE.stage4.pageTab='falsify';saveState();renderStage4();">🧪 4.3 證偽與假設證據追蹤 <span class="status-pill pill-purple" style="font-size:11px;">OpenScientist</span></button>
+    <button class="stage-page-tab ${pageTab === "falsify" ? "active" : ""}" onclick="STATE.stage4.pageTab='falsify';saveState();renderStage4();">🧪 4.3 證偽與假設證據追蹤 <span class="status-pill pill-purple" style="font-size:11px;">OpenScientist</span>${typeof PsychAIHelpBadge !== "undefined" ? PsychAIHelpBadge.render("openscientist_falsify", "點擊查看 OpenScientist 4.3 簡短說明與完整百科") : ""}</button>
   `);
 
   // Ensure real master_results.json (and its 4.1 artifacts list) is loaded for BOTH 4.1 and 4.2
@@ -4225,7 +4285,7 @@ function renderStage4() {
         <tbody>
           ${rows.map(r => `<tr><td><b>${esc(r.item || r.name || "")}</b></td><td>${esc(r.stat || r.value || "")}</td><td>${esc(r.p || "-")}</td><td>${esc(r.effect || r.ci || "-")}</td></tr>`).join("")}
         </tbody>
-      </table>` : `<div class="q-help">⏳ <b>尚無傳統統計實算結果。</b>請先點上方「🤖 掃描真實原始檔並由 AI 規劃分析步驟」，再執行對應步驟，真實計算結果將自動寫入 <code>master_results.json</code> 並顯示於此（絕不顯示假資料）。</div>`;
+      </table>` : `<div class="q-help">⏳ <b>尚無統計方法實算結果。</b>請先點上方「🤖 掃描真實原始檔並由 AI 規劃分析步驟」，再執行對應步驟，真實計算結果將自動寫入 <code>master_results.json</code> 並顯示於此（絕不顯示假資料）。</div>`;
   } else if (st.activeToolbox === "unimodal" || st.activeToolbox === "multimodal" || st.activeToolbox === "llm") {
     const rows = Array.isArray(tables.multimodal) ? tables.multimodal : [];
     const tblTitle = st.activeToolbox === "unimodal"
@@ -4262,18 +4322,62 @@ function renderStage4() {
   const activeCardKeys = Object.keys(st.analysisCards || {});
   const allCardsCollapsed = activeCardKeys.length > 0 && activeCardKeys.every(k => st.analysisCards[k]?.collapsed);
 
+  const leftSortMode = st.leftSortMode === "time" ? "time" : "toolbox";
+  const leftTimeDesc = !!st.leftSortTimeDesc;
+
   left.innerHTML = `
     <div class="card-title">
       <span>📊 4.1 數據分析成果總覽</span>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <span class="status-pill pill-purple">已連動階段 3 的 ${allDs.length} 組數據</span>
-        ${activeCardKeys.length ? `<button class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11.4px;" onclick="toggleAllStage4CardsCollapse()">${allCardsCollapsed ? "⊞ 全部展開" : "⊟ 全部收合"}</button>` : ""}
+        ${activeCardKeys.length ? `
+          <div class="mode-switch" style="padding:1px;gap:2px;" title="切換左側分析成果排序方式">
+            <button type="button" class="mode-btn ${leftSortMode === "toolbox" ? "active-copilot" : ""}" style="padding:2px 8px;font-size:11px;" onclick="setStage4LeftSortMode('toolbox')">🗂 預設順序</button>
+            <button type="button" class="mode-btn ${leftSortMode === "time" ? "active-copilot" : ""}" style="padding:2px 8px;font-size:11px;" onclick="setStage4LeftSortMode('time')">🕒 時間順序${leftSortMode === "time" ? (leftTimeDesc ? " ↓新" : " ↑舊") : ""}</button>
+          </div>
+          <button class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11.4px;" onclick="toggleAllStage4CardsCollapse()">${allCardsCollapsed ? "⊞ 全部展開" : "⊟ 全部收合"}</button>
+        ` : ""}
       </div>
     </div>
 
-    ${!activeCardKeys.length ? `<div class="q-help" style="margin-top:8px;">👉 請於右側任一工具箱（數據預處理、傳統統計、單模態、多模態、大模型、機器學習、心理測量）勾選項目並執行，每一項分析結果與視覺圖表皆會獨立呈現於此。</div>` : ""}
+    ${!activeCardKeys.length ? `<div class="q-help" style="margin-top:8px;">👉 請於右側任一工具箱（數據預處理、統計方法、單模態、多模態、大模型、機器學習、心理測量）勾選項目並執行，每一項分析結果與視覺圖表皆會獨立呈現於此。</div>` : ""}
 
     ${(() => {
+      const renderSingleCardById = (cid, card) => {
+        if (!card) return "";
+        const base = getStage4BaseKey(cid);
+        if (base.startsWith("prep_")) return new PsychAIPreprocessCard(base.slice(5), card, cid).render();
+        if (base.startsWith("stats_")) return new PsychAIStatsCard(base.slice(6), card, cid).render();
+        if (base === "facial_expression") return new PsychAIFacialExpressionCard(card).render();
+        if (base.startsWith("unimodal_") && typeof window.renderStage4UnimodalCardHtml === "function") {
+          return window.renderStage4UnimodalCardHtml(base.slice(9), card);
+        }
+        if ((base.startsWith("multimodal_fusion_") || base === "multimodal_fusion") && typeof window.renderStage4MultimodalFusionCardHtml === "function") {
+          return window.renderStage4MultimodalFusionCardHtml(card, cid);
+        }
+        if (base.startsWith("llm_")) return new PsychAILlmCard(base.slice(4), card, cid).render();
+        if (base.startsWith("ml_")) return new PsychAIMlCard(base.slice(3), card, cid).render();
+        if (base.startsWith("psych_")) return new PsychAIPsychCard(base.slice(6), card, cid).render();
+        if (base.startsWith("nlp_")) return new PsychAINlpCard(base.slice(4), card, cid).render();
+        if (base.startsWith("cv_")) return new PsychAICvCard(base.slice(3), card, cid).render();
+        return "";
+      };
+
+      if (leftSortMode === "time") {
+        const entries = Object.entries(st.analysisCards || {})
+          .map(([cid, card]) => {
+            const ts = Number(card?.createdAt || card?._ts || card?.step3?._ts || card?.step1?._ts || 0);
+            return { cid, card, ts };
+          })
+          .sort((a, b) => leftTimeDesc ? (b.ts - a.ts) : (a.ts - b.ts));
+        return entries.map((e, idx) => {
+          const html = renderSingleCardById(e.cid, e.card);
+          if (!html) return "";
+          const stepNo = leftTimeDesc ? (entries.length - idx) : (idx + 1);
+          return `<div style="position:relative;"><div style="font-size:10.6px;font-weight:700;color:#64748b;margin:8px 0 -6px 4px;">步驟 #${stepNo}${formatStage4CardTime(e.card) ? ` · ${formatStage4CardTime(e.card)}` : ""}</div>${html}</div>`;
+        }).join("");
+      }
+
       if (!st.collapsedGroups || typeof st.collapsedGroups !== "object") st.collapsedGroups = {};
       const renderGroup = (title, htmlParts) => {
         const parts = htmlParts.filter(Boolean);
@@ -4282,52 +4386,40 @@ function renderStage4() {
         const gCol = !!st.collapsedGroups[gKey];
         return `<div style="margin-top:12px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#334155;letter-spacing:.3px;border-bottom:1.5px dashed #cbd5e1;padding:3px 4px;cursor:pointer;user-select:none;border-radius:5px;" onclick="toggleStage4GroupCollapse('${gKey}')" title="點擊展開／收合此分類全部模組"><span>${gCol ? "▸ " : "▾ "}${title} <span style="font-weight:600;color:#64748b;font-size:11px;">(${parts.length})</span></span><span style="font-size:10.8px;color:#64748b;font-weight:600;">${gCol ? "展開" : "收合"}</span></div>${gCol ? "" : parts.join("")}`;
       };
-      // Strictly mirror the exact 1->7 order of the Right Manual Data Analysis Toolbox
+      const renderAllRuns = (baseKey) => getStage4MethodCardEntries(baseKey).map(([cid, card]) => renderSingleCardById(cid, card));
+
+      // Strictly mirror the exact 1->7 order of the Right Manual Data Analysis Toolbox (including #2, #3... duplicate runs)
       const g1Prep = renderGroup("1. 🧹 數據預處理", [
-        ...["missing_impute", "outlier_winsorize", "scaling_transform", "encode_balance", "pca_dr", "tsne_dr", "lda_dr", "poly_interaction", "feature_selection", "aggregate_ratio"].map(pk =>
-          (st.analysisCards && st.analysisCards[`prep_${pk}`]) ? new PsychAIPreprocessCard(pk, st.analysisCards[`prep_${pk}`]).render() : ""
-        ),
+        ...["missing_impute", "outlier_winsorize", "scaling_transform", "encode_balance", "pca_dr", "tsne_dr", "lda_dr", "poly_interaction", "feature_selection", "aggregate_ratio"].flatMap(pk => renderAllRuns(`prep_${pk}`)),
       ]);
-      const g2Stats = renderGroup("2. 📊 傳統統計", [
-        ...["anova_lmm", "hierarchical_reg", "sem_lavaan", "mediation", "corr_partial", "nonparam_group", "bootstrap_10k", "permutation", "holm_fdr", "irr_alpha"].map(sk =>
-          (st.analysisCards && st.analysisCards[`stats_${sk}`]) ? new PsychAIStatsCard(sk, st.analysisCards[`stats_${sk}`]).render() : ""
-        ),
+      const g2Stats = renderGroup("2. 📊 統計方法", [
+        ...["anova_lmm", "hierarchical_reg", "sem_lavaan", "mediation", "corr_partial", "nonparam_group", "bootstrap_10k", "permutation", "holm_fdr", "irr_alpha"].flatMap(sk => renderAllRuns(`stats_${sk}`)),
       ]);
       const g3Unimodal = renderGroup("3. 🎯 單模態分析", [
-        (st.analysisCards && st.analysisCards.facial_expression) ? new PsychAIFacialExpressionCard(st.analysisCards.facial_expression).render() : "",
-        ...["audio", "text", "physio", "eye_tracking", "thermal", "pose", "gait", "cardiac", "eda"].map(mk =>
-          (st.analysisCards && st.analysisCards[`unimodal_${mk}`] && typeof window.renderStage4UnimodalCardHtml === "function")
-            ? window.renderStage4UnimodalCardHtml(mk, st.analysisCards[`unimodal_${mk}`])
-            : ""
-        ),
+        ...renderAllRuns("facial_expression"),
+        ...["audio", "physio", "eye_tracking", "thermal", "pose", "gait", "cardiac", "eda", "eeg"].flatMap(mk => renderAllRuns(`unimodal_${mk}`)),
       ]);
       const g4Multimodal = renderGroup("4. 🧬 多模態分析", [
-        ...["early", "late", "stacking", "weighted_attention", "hybrid"].map(sk => {
-          const ck = `multimodal_fusion_${sk}`;
-          return (st.analysisCards && st.analysisCards[ck] && typeof window.renderStage4MultimodalFusionCardHtml === "function")
-            ? window.renderStage4MultimodalFusionCardHtml(st.analysisCards[ck], ck)
-            : "";
-        }),
-        (st.analysisCards && st.analysisCards.multimodal_fusion && typeof window.renderStage4MultimodalFusionCardHtml === "function")
-          ? window.renderStage4MultimodalFusionCardHtml(st.analysisCards.multimodal_fusion, "multimodal_fusion")
-          : "",
+        ...["early", "late", "stacking", "weighted_attention", "hybrid"].flatMap(sk => renderAllRuns(`multimodal_fusion_${sk}`)),
+        ...renderAllRuns("multimodal_fusion"),
       ]);
       const g5Llm = renderGroup("5. ✨ 大模型分析", [
-        ...["zero_shot", "cot", "knowledge_inj", "few_shot", "agentic", "lora_sft", "head_ft"].map(lk =>
-          (st.analysisCards && st.analysisCards[`llm_${lk}`]) ? new PsychAILlmCard(lk, st.analysisCards[`llm_${lk}`]).render() : ""
-        ),
+        ...["zero_shot", "cot", "knowledge_inj", "few_shot", "agentic", "lora_sft", "head_ft"].flatMap(lk => renderAllRuns(`llm_${lk}`)),
       ]);
       const g6Ml = renderGroup("6. 🤖 機器學習", [
-        ...["rf_model", "gbdt_model", "logreg_l2", "ridge_lasso", "svm_model", "mlp_model", "knn_model", "naive_bayes", "decision_tree", "kmeans_cluster", "hierarchical_cluster", "dbscan_cluster", "pca_reduce", "q_learning", "multi_armed_bandit"].map(mk =>
-          (st.analysisCards && st.analysisCards[`ml_${mk}`]) ? new PsychAIMlCard(mk, st.analysisCards[`ml_${mk}`]).render() : ""
-        ),
+        ...["rf_model", "gbdt_model", "logreg_l2", "ridge_lasso", "svm_model", "mlp_model", "knn_model", "naive_bayes", "decision_tree", "kmeans_cluster", "hierarchical_cluster", "dbscan_cluster", "pca_reduce", "q_learning", "multi_armed_bandit"].flatMap(mk => renderAllRuns(`ml_${mk}`)),
       ]);
-      const g7Psych = renderGroup("7. 🧠 心理測量", [
-        ...["irr_alpha", "efa_cfa", "irt", "psych_network"].map(pk =>
-          (st.analysisCards && st.analysisCards[`psych_${pk}`]) ? new PsychAIPsychCard(pk, st.analysisCards[`psych_${pk}`]).render() : ""
-        ),
+      const g7Psych = renderGroup("7. 🧠 心理測量與信效度", [
+        ...["irr_alpha", "omega_split_half", "test_retest", "efa_cfa", "convergent_discriminant", "criterion_validity", "measurement_invariance", "irt", "psych_network"].flatMap(pk => renderAllRuns(`psych_${pk}`)),
       ]);
-      return [g1Prep, g2Stats, g3Unimodal, g4Multimodal, g5Llm, g6Ml, g7Psych].join("");
+      const g8Nlp = renderGroup("8. 📝 自然語言處理 (NLP)", [
+        ...renderAllRuns("unimodal_text"),
+        ...["psycholinguistic_lexicon", "bow_ngram", "tfidf_features", "topic_modeling", "word2vec_300d", "fasttext_embed", "rnn_sequence", "lstm_bilstm", "transformer_base_llm"].flatMap(nk => renderAllRuns(`nlp_${nk}`)),
+      ]);
+      const g9Cv = renderGroup("9. 👁️ 計算機視覺 (CV)", [
+        ...["color_histogram", "edge_contour", "hog_descriptor", "lbp_glcm_texture", "orb_bovw", "cnn_backbone", "vit_patch_embed"].flatMap(ck => renderAllRuns(`cv_${ck}`)),
+      ]);
+      return [g1Prep, g2Stats, g3Unimodal, g4Multimodal, g5Llm, g6Ml, g7Psych, g8Nlp, g9Cv].join("");
     })()}
 
     ${st.lastStepReply ? `<div class="sec-box emo-bar" style="margin-top:8px;padding:8px 10px;font-size:12.2px;white-space:pre-wrap;max-height:220px;overflow:auto;"><b>🤖 最近一次實算回報：</b>\n${esc(st.lastStepReply)}</div>` : ""}
@@ -4382,8 +4474,10 @@ function renderStage4() {
     if (!Array.isArray(st.selectedPreprocess)) st.selectedPreprocess = ["missing_impute", "outlier_winsorize"];
     const selPrepAll = st.selectedPreprocess.filter(k => allPrepKeys.has(k));
     const itemsInSub = PREP_CATALOG[prepSub] || PREP_CATALOG.cleaning;
-    const isPrepDone = (k) => !!(st.analysisCards?.[`prep_${k}`] && st.analysisCards[`prep_${k}`].stepState === "done");
+    const isPrepDone = (k) => countStage4DoneRuns(`prep_${k}`, false) > 0;
+    const prepRunCnt = (k) => countStage4DoneRuns(`prep_${k}`, false);
     const pendingPrep = selPrepAll.filter(k => !isPrepDone(k));
+    const doneSelPrep = selPrepAll.filter(k => isPrepDone(k));
 
     const prepVarBoxHtml = `
       <div style="margin:6px 0 9px;padding:9px 11px;background:#ffffff;border:1px solid #bae6fd;border-radius:8px;">
@@ -4477,12 +4571,12 @@ function renderStage4() {
         <div class="opt-grid-2" style="margin-bottom:9px;">
           ${itemsInSub.map(it => {
             const on = selPrepAll.includes(it.key);
-            const done = isPrepDone(it.key);
+            const cnt = prepRunCnt(it.key);
             return `
               <button type="button" class="opt-btn ${on ? "active-blue" : ""}" onclick="toggleArr(STATE.stage4.selectedPreprocess,'${it.key}');saveState();renderStage4();">
                 <span class="t" style="font-size:12.2px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
                   <span>${on ? "☑ " : "☐ "}${it.label}</span>
-                  ${done ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">已完成</span>` : ""}
+                  ${cnt > 0 ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${cnt > 1 ? `已完成 ×${cnt}` : "已完成"}</span>` : ""}
                 </span>
                 <span class="d">${it.desc}</span>
               </button>`;
@@ -4490,16 +4584,26 @@ function renderStage4() {
         </div>
         ${paramBarHtml}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:11.6px;color:#475569;">跨三類共選 <b>${selPrepAll.length}</b> 項 ｜ 待執行：<b>${pendingPrep.length}</b> 項</span>
-          ${PsychAIPrimaryButton.render({
-            label: pendingPrep.length > 0
-              ? `🚀 開始執行已選數據預處理（執行 ${pendingPrep.length} 項）`
-              : `✅ 所選數據預處理皆已完成`,
-            busyLabel: "⏳ 數據預處理執行中（請看左側方框）...",
-            actionKey: "s4_prep_batch",
-            onClick: "runSelectedPreprocessBatch()",
-            disabled: selPrepAll.length === 0,
-          })}
+          <span style="font-size:11.6px;color:#475569;">跨三類共選 <b>${selPrepAll.length}</b> 項 ｜ 未做：<b>${pendingPrep.length}</b> 項 ｜ 已做：<b>${doneSelPrep.length}</b> 項</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${PsychAIPrimaryButton.render({
+              label: pendingPrep.length > 0
+                ? `🚀 僅執行未做項目（${pendingPrep.length} 項）`
+                : `✅ 所選項目皆已做過`,
+              busyLabel: "⏳ 數據預處理執行中（請看左側方框）...",
+              actionKey: "s4_prep_batch",
+              onClick: "runSelectedPreprocessBatch(false)",
+              disabled: selPrepAll.length === 0 || pendingPrep.length === 0,
+            })}
+            ${PsychAIOutlineButton.render({
+              label: `➕ 已選項目再做一次（新增 ${selPrepAll.length} 張卡片）`,
+              busyLabel: "⏳ 新增預處理卡片中...",
+              actionKey: "s4_prep_batch",
+              onClick: "runSelectedPreprocessBatch(true)",
+              disabled: selPrepAll.length === 0,
+              style: "border-color:#0284c7;color:#0369a1;font-weight:700;",
+            })}
+          </div>
         </div>
       </div>`;
   } else if (st.activeToolbox === "stats") {
@@ -4515,15 +4619,11 @@ function renderStage4() {
     const selStats = (Array.isArray(st.selectedStats) ? st.selectedStats : []).filter(k => validKeys.has(k));
     if (!st.statsRobustness) st.statsRobustness = { bootstrap: true, permutation: false, fdr: true };
     const rob = st.statsRobustness;
-    const isStFull = (k) => {
-      const c = st.analysisCards?.[`stats_${k}`];
-      return !!(c && c.stepState === "done" && c.runMode !== "pilot");
-    };
-    const isStPilot = (k) => {
-      const c = st.analysisCards?.[`stats_${k}`];
-      return !!(c && c.stepState === "done" && c.runMode === "pilot");
-    };
+    const stFullCnt = (k) => countStage4DoneRuns(`stats_${k}`, true);
+    const isStFull = (k) => stFullCnt(k) > 0;
+    const isStPilot = (k) => !isStFull(k) && countStage4DoneRuns(`stats_${k}`, false) > 0;
     const pendingFullStats = selStats.filter(k => !isStFull(k));
+    const doneSelStats = selStats.filter(k => isStFull(k));
     const hasHeavyRobustness = !!(rob.bootstrap || rob.permutation) && selStats.length > 0;
     const mapperHtml = new PsychAIStatsVariableMapper({
       meta: STATE.stage4.statsVarMeta || null,
@@ -4536,7 +4636,7 @@ function renderStage4() {
     }
     toolboxPanel = `
       <div class="sec-box core-bar" style="border-left:4px solid #2563eb;background:#eff6ff;">
-        <div class="sec-banner" style="color:#1e40af;"><span>📊 傳統統計分析工具箱（核心推論模型 · 各自獨立左側三段式方框）</span>${renderCostPill("emp_s4_stats")}</div>
+        <div class="sec-banner" style="color:#1e40af;"><span>📊 統計方法分析工具箱（核心推論模型 · 各自獨立左側三段式方框）</span>${renderCostPill("emp_s4_stats")}</div>
         ${mapperHtml}
         <div style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:8px;">
           選擇核心統計模型後點擊下方執行（評分者信度 ICC / α 已移至「🧠 心理測量」）；Bootstrap、Permutation 置換檢定與多重校正作為附帶穩健性選項直接整合進各模型報表。
@@ -4544,10 +4644,10 @@ function renderStage4() {
         <div class="opt-grid-2" style="margin-bottom:9px;">
           ${STATS_ITEMS.map(it => {
             const on = selStats.includes(it.key);
-            const fullD = isStFull(it.key);
+            const fCnt = stFullCnt(it.key);
             const pilotD = isStPilot(it.key);
-            const pill = fullD
-              ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">已完整</span>`
+            const pill = fCnt > 0
+              ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${fCnt > 1 ? `已完整 ×${fCnt}` : "已完整"}</span>`
               : (pilotD ? `<span class="status-pill pill-teal" style="font-size:10px;padding:1px 5px;">已試跑</span>` : "");
             return `
               <button type="button" class="opt-btn ${on ? "active-blue" : ""}" onclick="toggleArr(STATE.stage4.selectedStats,'${it.key}');saveState();renderStage4();">
@@ -4568,22 +4668,30 @@ function renderStage4() {
           </div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:11.6px;color:#475569;">已選 <b>${selStats.length}</b> 項模型 ｜ 待執行：<b>${pendingFullStats.length}</b> 項</span>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <span style="font-size:11.6px;color:#475569;">已選 <b>${selStats.length}</b> 項 ｜ 未做：<b>${pendingFullStats.length}</b> 項 ｜ 已做：<b>${doneSelStats.length}</b> 項</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${hasHeavyRobustness ? PsychAITealButton.render({
-              label: "🧪 試跑（含 500 次抽樣／置換）",
+              label: "🧪 試跑（500 次抽樣）",
               busyLabel: "⏳ 統計試跑中...",
               actionKey: "s4_stats_batch",
-              onClick: "runSelectedStatsBatch('pilot')",
+              onClick: "runSelectedStatsBatch('pilot', false)",
             }) : ""}
             ${PsychAIPrimaryButton.render({
               label: pendingFullStats.length > 0
-                ? `🚀 開始執行已選統計分析（執行 ${pendingFullStats.length} 項）`
-                : `✅ 所選統計分析皆已完成`,
+                ? `🚀 僅執行未做項目（${pendingFullStats.length} 項）`
+                : `✅ 所選統計皆已做過`,
               busyLabel: "⏳ 統計分析執行中（請看左側方框）...",
               actionKey: "s4_stats_batch",
-              onClick: "runSelectedStatsBatch('full')",
+              onClick: "runSelectedStatsBatch('full', false)",
+              disabled: selStats.length === 0 || pendingFullStats.length === 0,
+            })}
+            ${PsychAIOutlineButton.render({
+              label: `➕ 已選項目再做一次（新增 ${selStats.length} 張卡片）`,
+              busyLabel: "⏳ 新增統計分析卡片中...",
+              actionKey: "s4_stats_batch",
+              onClick: "runSelectedStatsBatch('full', true)",
               disabled: selStats.length === 0,
+              style: "border-color:#2563eb;color:#1d4ed8;font-weight:700;",
             })}
           </div>
         </div>
@@ -4591,14 +4699,15 @@ function renderStage4() {
   } else if (st.activeToolbox === "unimodal") {
     const UNIMODAL_ITEMS = [
       { key: "facial", cardId: "facial_expression", label: "🎭 面部表情識別", desc: "靜態／動態 478 點＋Blendshapes (psychai)" },
+      { key: "micro_expression", cardId: "unimodal_micro_expression", label: "⚡ 微表情識別 (Micro-Expression)", desc: "≤500ms 瞬間微動作偵測、光流應變 (Optical Strain) 與起始–峰值–消退分析" },
       { key: "audio", cardId: "unimodal_audio", label: "🎙️ 語音聲學與韻律", desc: "基頻 F0、能量、語速與聲學特徵" },
-      { key: "text", cardId: "unimodal_text", label: "📝 文本與心理詞典", desc: "逐字稿、心理詞典與情緒效價" },
       { key: "eye_tracking", cardId: "unimodal_eye_tracking", label: "👁️ 眼動追蹤", desc: "注視時長、眼跳幅度、瞳孔直徑與 AOI" },
       { key: "thermal", cardId: "unimodal_thermal", label: "🌡️ 紅外熱成像", desc: "鼻尖／前額／臉頰 ROI 溫度梯度" },
       { key: "pose", cardId: "unimodal_pose", label: "🧍 身體姿態估計", desc: "肩頸傾角、骨架姿態與肢體開放度" },
       { key: "gait", cardId: "unimodal_gait", label: "🚶 步態動態分析", desc: "步頻、步幅對稱性與重心擺動節律" },
       { key: "cardiac", cardId: "unimodal_cardiac", label: "💓 心搏波形與 HRV", desc: "ECG / PPG / rPPG、IBI、SDNN、RMSSD" },
       { key: "eda", cardId: "unimodal_eda", label: "⚡ 皮電反應 (EDA/GSR)", desc: "皮膚電導水準 SCL 與 SCR 峰值振幅" },
+      { key: "eeg", cardId: "unimodal_eeg", label: "🧠 腦電信號與頻譜 (EEG)", desc: "Delta–Gamma 頻段功率、前額 Alpha 不對稱性 FAA、Hjorth 複雜度 (支援 EDF/MAT/CSV)" },
     ];
     if (!Array.isArray(st.selectedUnimodals)) st.selectedUnimodals = ["facial"];
     const selList = st.selectedUnimodals;
@@ -4781,10 +4890,12 @@ function renderStage4() {
     const allowedStrats = new Set(LLM_STRATEGIES.filter(s => !s.needLocalOpen || isLocalOpen).map(s => s.key));
     const selStrats = st.selectedLlmStrategies.filter(k => allowedStrats.has(k));
     const pilotCap = typeof getPilotMaxSamples === "function" ? getPilotMaxSamples() : 3;
-    const isLlmFull = (k) => !!(st.analysisCards?.[`llm_${k}`] && st.analysisCards[`llm_${k}`].stepState === "done" && st.analysisCards[`llm_${k}`].runMode !== "pilot");
-    const isLlmPilot = (k) => !!(st.analysisCards?.[`llm_${k}`] && st.analysisCards[`llm_${k}`].stepState === "done" && st.analysisCards[`llm_${k}`].runMode === "pilot");
+    const llmFullCnt = (k) => countStage4DoneRuns(`llm_${k}`, true);
+    const isLlmFull = (k) => llmFullCnt(k) > 0;
+    const isLlmPilot = (k) => !isLlmFull(k) && countStage4DoneRuns(`llm_${k}`, false) > 0;
     const pendingFullLlm = selStrats.filter(k => !isLlmFull(k));
     const pendingPilotLlm = selStrats.filter(k => !isLlmFull(k) && !isLlmPilot(k));
+    const doneSelLlm = selStrats.filter(k => isLlmFull(k) || isLlmPilot(k));
 
     toolboxPanel = `
       <div class="sec-box core-bar" style="border-left:4px solid #7c3aed;background:#faf5ff;">
@@ -4846,11 +4957,11 @@ function renderStage4() {
           ${LLM_STRATEGIES.map(s => {
             const ok = !s.needLocalOpen || isLocalOpen;
             const on = ok && selStrats.includes(s.key);
-            const fullD = isLlmFull(s.key);
+            const fCnt = llmFullCnt(s.key);
             const pilotD = isLlmPilot(s.key);
             const pill = !ok
               ? `<span class="status-pill pill-gray" style="font-size:10px;padding:1px 5px;">🔒 僅本地開源</span>`
-              : (fullD ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">已完整</span>` : (pilotD ? `<span class="status-pill pill-teal" style="font-size:10px;padding:1px 5px;">已試跑</span>` : ""));
+              : (fCnt > 0 ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${fCnt > 1 ? `已完整 ×${fCnt}` : "已完整"}</span>` : (pilotD ? `<span class="status-pill pill-teal" style="font-size:10px;padding:1px 5px;">已試跑</span>` : ""));
             return `
               <button type="button" class="opt-btn ${on ? "active-purple" : ""}" ${ok ? "" : "disabled"} style="${ok ? "" : "opacity:0.46;cursor:not-allowed;background:#f1f5f9;"}" onclick="${ok ? `toggleArr(STATE.stage4.selectedLlmStrategies,'${s.key}');saveState();renderStage4();` : ""}">
                 <span class="t" style="font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
@@ -4863,20 +4974,28 @@ function renderStage4() {
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:11.5px;color:#475569;">已選 <b>${selStrats.length}</b> 項策略 ｜ 試跑上限：<b>${pilotCap}</b> 組（已試跑受試者自動快取續跑）</span>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${PsychAITealButton.render({
               label: `🧪 試跑已選（前 ${pilotCap} 組 · 跑 ${pendingPilotLlm.length} 項）`,
               busyLabel: `⏳ 大模型試跑中（前 ${pilotCap} 組）...`,
               actionKey: "s4_llm_batch",
-              onClick: "runSelectedLlmBatch('pilot')",
+              onClick: "runSelectedLlmBatch('pilot', false)",
               disabled: selStrats.length === 0 || pendingPilotLlm.length === 0,
             })}
             ${PsychAIPurpleButton.render({
-              label: pendingFullLlm.length > 0 ? `🚀 完整執行已選（跑 ${pendingFullLlm.length} 項 · 自動跳過快取）` : `✅ 所選大模型策略皆已完成`,
+              label: pendingFullLlm.length > 0 ? `🚀 僅執行未做策略（${pendingFullLlm.length} 項）` : `✅ 所選策略皆已做過`,
               busyLabel: "⏳ 大模型完整推論中（請看左側卡片）...",
               actionKey: "s4_llm_batch",
-              onClick: "runSelectedLlmBatch('full')",
+              onClick: "runSelectedLlmBatch('full', false)",
+              disabled: selStrats.length === 0 || pendingFullLlm.length === 0,
+            })}
+            ${PsychAIOutlineButton.render({
+              label: `➕ 已選策略再做一次（新增 ${selStrats.length} 張卡片）`,
+              busyLabel: "⏳ 新增大模型分析卡片中...",
+              actionKey: "s4_llm_batch",
+              onClick: "runSelectedLlmBatch('full', true)",
               disabled: selStrats.length === 0,
+              style: "border-color:#7c3aed;color:#6d28d9;font-weight:700;",
             })}
           </div>
         </div>
@@ -4976,17 +5095,26 @@ function renderStage4() {
         <div class="opt-grid-2" style="margin-bottom:8px;">
           ${fusionStrategies.map(f => {
             const on = activeStrat === f.id;
+            const fCnt = countStage4DoneRuns(`multimodal_fusion_${f.id}`, false);
             const gId = f.id === "early" ? "early_fusion" : (f.id === "late" ? "late_fusion" : f.id);
             return `
               <button class="opt-btn ${on ? "active-purple" : ""}" onclick="STATE.stage4.fusionStrategy='${f.id}';saveState();renderStage4();">
-                <span class="t" style="font-size:12.4px;">${on ? "● " : ""}${f.label}${PsychAIHelpBadge.render(gId)}</span>
+                <span class="t" style="font-size:12.4px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <span>${on ? "● " : ""}${f.label}${PsychAIHelpBadge.render(gId)}</span>
+                  ${fCnt > 0 ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${fCnt > 1 ? `已完成 ×${fCnt}` : "已完成"}</span>` : ""}
+                </span>
                 <span class="d">${f.desc}</span>
               </button>`;
           }).join("")}
         </div>
-        <button type="button" class="btn btn-purple" style="width:100%;" ${doneSources.length < 2 ? "disabled" : ""} onclick="runStage4MultimodalFusion(false)">
-          🧬 基於已選單模態結果執行多模態融合（${doneSources.filter(s => st.fusionModalities.includes(s.key)).length} 模態 · ${activeStrat.toUpperCase()}）
-        </button>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-purple" style="flex:1;" ${doneSources.length < 2 ? "disabled" : ""} onclick="runStage4MultimodalFusion(false, null, false)">
+            🧬 執行多模態融合（${doneSources.filter(s => st.fusionModalities.includes(s.key)).length} 模態 · ${activeStrat.toUpperCase()}）
+          </button>
+          <button type="button" class="btn btn-outline" style="white-space:nowrap;border-color:#7c3aed;color:#6d28d9;font-weight:700;" ${doneSources.length < 2 ? "disabled" : ""} onclick="runStage4MultimodalFusion(true, null, true)">
+            ➕ 再做一次（新增獨立卡片）
+          </button>
+        </div>
       </div>
       <div class="sec-box core-bar">
         <div class="sec-banner" style="color:#1e40af;"><span>雙軌 MLLM 後端指派（雲端 API ＋ SSH 本地開源）</span>${renderCostPill("emp_s4_backend")}</div>
@@ -5060,10 +5188,12 @@ function renderStage4() {
     const isCompat = (it) => paradigm !== "supervised" || it.tasks.includes(effTask);
     const allowedSet = new Set(itemsInTab.filter(isCompat).map(it => it.key));
     const selMl = (Array.isArray(st.selectedMl) ? st.selectedMl : []).filter(k => allowedSet.has(k));
-    const isMlFull = (k) => !!(st.analysisCards?.[`ml_${k}`] && st.analysisCards[`ml_${k}`].stepState === "done" && st.analysisCards[`ml_${k}`].runMode !== "pilot");
-    const isMlPilot = (k) => !!(st.analysisCards?.[`ml_${k}`] && st.analysisCards[`ml_${k}`].stepState === "done" && st.analysisCards[`ml_${k}`].runMode === "pilot");
+    const mlFullCnt = (k) => countStage4DoneRuns(`ml_${k}`, true);
+    const isMlFull = (k) => mlFullCnt(k) > 0;
+    const isMlPilot = (k) => !isMlFull(k) && countStage4DoneRuns(`ml_${k}`, false) > 0;
     const pendingFullMl = selMl.filter(k => !isMlFull(k));
     const pendingPilotMl = selMl.filter(k => !isMlFull(k) && !isMlPilot(k));
+    const doneSelMl = selMl.filter(k => isMlFull(k) || isMlPilot(k));
 
     const paramEditorHtml = selMl.length ? `
       <div style="margin-bottom:9px;padding:8px 10px;background:#ffffff;border:1px solid #c7d2fe;border-radius:8px;">
@@ -5110,11 +5240,11 @@ function renderStage4() {
           ${itemsInTab.map(it => {
             const compat = isCompat(it);
             const on = compat && selMl.includes(it.key);
-            const fullD = isMlFull(it.key);
+            const fCnt = mlFullCnt(it.key);
             const pilotD = isMlPilot(it.key);
             const pill = !compat
               ? `<span class="status-pill pill-gray" style="font-size:10px;padding:1px 5px;">🚫 不適用</span>`
-              : (fullD ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">已完整</span>` : (pilotD ? `<span class="status-pill pill-teal" style="font-size:10px;padding:1px 5px;">已試跑</span>` : ""));
+              : (fCnt > 0 ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${fCnt > 1 ? `已完整 ×${fCnt}` : "已完整"}</span>` : (pilotD ? `<span class="status-pill pill-teal" style="font-size:10px;padding:1px 5px;">已試跑</span>` : ""));
             return `
               <button type="button" class="opt-btn ${on ? "active-blue" : ""}" ${compat ? "" : "disabled"} style="${compat ? "" : "opacity:0.46;cursor:not-allowed;background:#f1f5f9;"}" onclick="${compat ? `toggleArr(STATE.stage4.selectedMl,'${it.key}');saveState();renderStage4();` : ""}">
                 <span class="t" style="font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
@@ -5133,21 +5263,320 @@ function renderStage4() {
             <button type="button" class="chip-btn ${effTask === "classification" && st.mlOptions.calibration ? "on" : ""}" ${effTask === "classification" ? "" : "disabled"} style="${effTask === "classification" ? "" : "opacity:0.48;cursor:not-allowed;"}" onclick="STATE.stage4.mlOptions.calibration=!STATE.stage4.mlOptions.calibration;saveState();renderStage4();">${effTask === "classification" ? (st.mlOptions.calibration ? "☑ " : "☐ ") : "🚫 "}🎯 機率校準 (ECE / AUROC)${PsychAIHelpBadge.render("ece_calibration")}</button>
           </div>` : ""}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:11.6px;color:#475569;">已選 <b>${selMl.length}</b> 項模型 ｜ 待執行：<b>${pendingFullMl.length}</b> 項</span>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <span style="font-size:11.6px;color:#475569;">已選 <b>${selMl.length}</b> 項 ｜ 未做：<b>${pendingFullMl.length}</b> 項 ｜ 已做：<b>${doneSelMl.length}</b> 項</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${paradigm !== "unsupervised" ? PsychAITealButton.render({
               label: paradigm === "rl" ? "🧪 試跑短回合模擬" : `🧪 試跑 3-Fold`,
               busyLabel: "⏳ ML 試跑中...",
               actionKey: "s4_ml_batch",
-              onClick: "runSelectedMlBatch('pilot')",
+              onClick: "runSelectedMlBatch('pilot', false)",
               disabled: selMl.length === 0 || pendingPilotMl.length === 0,
             }) : ""}
             ${PsychAIPrimaryButton.render({
-              label: pendingFullMl.length > 0 ? `🚀 完整執行已選模型（${pendingFullMl.length} 項）` : `✅ 本分類所選模型皆已完成`,
+              label: pendingFullMl.length > 0 ? `🚀 僅執行未做模型（${pendingFullMl.length} 項）` : `✅ 所選模型皆已做過`,
               busyLabel: "⏳ ML 訓練與繪圖中（請看左側方框）...",
               actionKey: "s4_ml_batch",
-              onClick: "runSelectedMlBatch('full')",
+              onClick: "runSelectedMlBatch('full', false)",
+              disabled: selMl.length === 0 || pendingFullMl.length === 0,
+            })}
+            ${PsychAIOutlineButton.render({
+              label: `➕ 已選模型再做一次（新增 ${selMl.length} 張卡片）`,
+              busyLabel: "⏳ 新增機器學習卡片中...",
+              actionKey: "s4_ml_batch",
+              onClick: "runSelectedMlBatch('full', true)",
               disabled: selMl.length === 0,
+              style: "border-color:#4f46e5;color:#4338ca;font-weight:700;",
+            })}
+          </div>
+        </div>
+      </div>`;
+  } else if (st.activeToolbox === "nlp") {
+    if (BACKEND_ONLINE && !STATE.stage4.statsVarMeta && !window._nlpVarInspectAutoRan) {
+      window._nlpVarInspectAutoRan = true;
+      setTimeout(() => { inspectStatsVariablesFromStage12(false); }, 60);
+    }
+    if (!st.nlpSpec || typeof st.nlpSpec !== "object") st.nlpSpec = {};
+    if (!st.nlpParams || typeof st.nlpParams !== "object") st.nlpParams = {};
+    const nlpTier = st.nlpSubTab || "lexical"; // lexical | embedding | sequence | transformer
+    const nlpTables = (STATE.stage4.statsVarMeta && Array.isArray(STATE.stage4.statsVarMeta.tables)) ? STATE.stage4.statsVarMeta.tables : [];
+    const nlpActiveTbl = nlpTables.find(t => t.path === st.nlpSpec.tablePath) || nlpTables[0] || null;
+    const nlpAllCols = nlpActiveTbl
+      ? Array.from(new Set([...(nlpActiveTbl.categoricalCols || []), ...(nlpActiveTbl.numericCols || []), ...(nlpActiveTbl.targetCols || [])]))
+      : [];
+    const nlpTextCol = (st.nlpSpec.textCol && nlpAllCols.includes(st.nlpSpec.textCol)) ? st.nlpSpec.textCol : "";
+    const nlpTargetCol = (st.nlpSpec.targetCol && nlpAllCols.includes(st.nlpSpec.targetCol)) ? st.nlpSpec.targetCol : "";
+
+    const NLP_CATALOG = {
+      lexical: [
+        { key: "psycholinguistic_lexicon", label: "📝 心理語言學詞典與情緒效價 (POPL)", desc: "原文本模態併入：10 大心理詞典類別、情緒效價平衡＋匯出 text_features.csv" },
+        { key: "bow_ngram", label: "📦 詞袋計數與 N-gram (BoW)", desc: "中英文分詞 (jieba)＋1–3 Gram 詞頻統計＋詞彙多樣性 TTR" },
+        { key: "tfidf_features", label: "⚖️ TF-IDF 與文本特徵提取", desc: "Sublinear TF-IDF 權重＋TruncatedSVD 潛在語義主軸匯出" },
+        { key: "topic_modeling", label: "🗂️ 主題模型 (LDA / NMF)", desc: "自動探索潛在語義主題、代表關鍵詞與主題相似度矩陣" },
+      ],
+      embedding: [
+        { key: "word2vec_300d", label: "🧭 Word2Vec 分佈式詞向量 (Skip-gram / CBOW)", desc: "靜態分佈式詞向量訓練、餘弦語義近鄰與 2D 語義空間投影" },
+        { key: "fasttext_embed", label: "⚡ FastText 子詞詞向量嵌入 (Subword)", desc: "子詞層級分佈式詞向量（防 OOV）＋詞彙語義熱圖＋文件嵌入匯出" },
+      ],
+      sequence: [
+        { key: "rnn_sequence", label: "🔁 循環神經網路 (RNN / GRU)", desc: "PyTorch 序列神經網路訓練曲線＋驗證集混淆矩陣／擬合評估" },
+        { key: "lstm_bilstm", label: "🧬 雙向長短期記憶 (BiLSTM)", desc: "PyTorch 雙向 LSTM 捕捉長距離語境依賴＋匯出序列隱狀態" },
+      ],
+      transformer: [
+        { key: "transformer_base_llm", label: "🤖 Transformer / 基礎版 LLM", desc: "上下文多頭自注意力嵌入 (BERT / MiniLM / PyTorch Transformer)＋線性探針" },
+      ],
+    };
+    const allNlpKeys = new Set(Object.values(NLP_CATALOG).flat().map(x => x.key));
+    if (!Array.isArray(st.selectedNlp)) st.selectedNlp = ["bow_ngram", "tfidf_features", "topic_modeling"];
+    const selNlpAll = st.selectedNlp.filter(k => allNlpKeys.has(k));
+    const itemsInTier = NLP_CATALOG[nlpTier] || NLP_CATALOG.lexical;
+    const nlpRunCnt = (k) => countStage4DoneRuns(`nlp_${k}`, false);
+    const pendingNlp = selNlpAll.filter(k => nlpRunCnt(k) === 0);
+    const doneSelNlp = selNlpAll.filter(k => nlpRunCnt(k) > 0);
+
+    const curNgram = Number(st.nlpParams.ngram_max || 2);
+    const curTopics = Number(st.nlpParams.n_topics || 4);
+    const curTopicAlgo = st.nlpParams.topic_algo || "lda";
+    const curEmbedDim = Number(st.nlpParams.embed_dim || 300);
+    const curW2vArch = st.nlpParams.w2v_arch || "skipgram";
+    const curHidden = Number(st.nlpParams.hidden_dim || 48);
+    const curEpochs = Number(st.nlpParams.epochs || 16);
+
+    const nlpVarBoxHtml = `
+      <div style="margin:6px 0 9px;padding:9px 11px;background:#ffffff;border:1px solid #fcd34d;border-radius:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="font-size:12.2px;font-weight:800;color:#b45309;">🎯 自然語言文本來源與目標變數設定（留空自動偵測 CSV 文字欄或 .txt 逐字稿）</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="goStage(3)">✏️ 回階段 3 修改數據</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="inspectStatsVariablesFromStage12(true)">🔄 重新掃描</button>
+          </div>
+        </div>
+        ${nlpTables.length ? `
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;">
+            <div>
+              <label style="display:block;font-size:11px;font-weight:700;color:#b45309;margin-bottom:2px;">📋 文本資料表 (CSV)</label>
+              <select class="form-input" style="font-size:11.2px;padding:3px 6px;" onchange="STATE.stage4.nlpSpec=STATE.stage4.nlpSpec||{};STATE.stage4.nlpSpec.tablePath=this.value;STATE.stage4.nlpSpec.textCol='';STATE.stage4.nlpSpec.targetCol='';saveState();renderStage4();">
+                <option value="" ${!st.nlpSpec.tablePath ? "selected" : ""}>（自動偵測含文本之 CSV / .txt）</option>
+                ${nlpTables.map(t => `<option value="${esc(t.path)}" ${st.nlpSpec.tablePath === t.path ? "selected" : ""}>${esc(t.label)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;font-weight:700;color:#b45309;margin-bottom:2px;">📝 文本欄位 (Text Column)</label>
+              <select class="form-input" style="font-size:11.2px;padding:3px 6px;" onchange="STATE.stage4.nlpSpec=STATE.stage4.nlpSpec||{};STATE.stage4.nlpSpec.textCol=this.value;saveState();renderStage4();">
+                <option value="" ${!nlpTextCol ? "selected" : ""}>（自動偵測最長文字欄）</option>
+                ${nlpAllCols.map(c => `<option value="${esc(c)}" ${c === nlpTextCol ? "selected" : ""}>${esc(c)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;font-weight:700;color:#b45309;margin-bottom:2px;">🎯 監督目標 (Target Y · RNN/LSTM/探針用)</label>
+              <select class="form-input" style="font-size:11.2px;padding:3px 6px;" onchange="STATE.stage4.nlpSpec=STATE.stage4.nlpSpec||{};STATE.stage4.nlpSpec.targetCol=this.value;saveState();renderStage4();">
+                <option value="" ${!nlpTargetCol ? "selected" : ""}>（自動選擇主要標籤／分數欄）</option>
+                ${nlpAllCols.map(c => `<option value="${esc(c)}" ${c === nlpTargetCol ? "selected" : ""}>${esc(c)}</option>`).join("")}
+              </select>
+            </div>
+          </div>` : `<div style="font-size:11.4px;color:#64748b;">未指定資料表時將自動掃描階段 3 目錄中的文字欄位 CSV 或 <code>.txt</code> 逐字稿語料。</div>`}
+      </div>`;
+
+    const nlpParamHtml = nlpTier === "lexical" ? `
+      <div style="margin-bottom:9px;padding:7px 10px;background:#fff;border:1px solid #fcd34d;border-radius:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.4px;">
+        <b style="color:#b45309;">⚙️ 詞頻與主題參數：</b>
+        <label>N-gram 上限: <select style="font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.nlpParams.ngram_max=Number(this.value)||2;saveState();">
+          ${[1, 2, 3].map(n => `<option value="${n}" ${curNgram === n ? "selected" : ""}>1–${n} Gram</option>`).join("")}
+        </select></label>
+        <label>主題數 K: <input type="number" min="2" max="10" value="${curTopics}" style="width:52px;font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.nlpParams.n_topics=Number(this.value)||4;saveState();" /></label>
+        <label>主題演算法: <select style="font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.nlpParams.topic_algo=this.value;saveState();">
+          <option value="lda" ${curTopicAlgo === "lda" ? "selected" : ""}>LDA (機率主題)</option>
+          <option value="nmf" ${curTopicAlgo === "nmf" ? "selected" : ""}>NMF (非負矩陣分解)</option>
+        </select></label>
+      </div>` : (nlpTier === "embedding" ? `
+      <div style="margin-bottom:9px;padding:7px 10px;background:#fff;border:1px solid #fcd34d;border-radius:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.4px;">
+        <b style="color:#b45309;">⚙️ 詞向量參數：</b>
+        <label>嵌入維度: <select style="font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.nlpParams.embed_dim=Number(this.value)||300;saveState();">
+          ${[100, 200, 300].map(d => `<option value="${d}" ${curEmbedDim === d ? "selected" : ""}>${d} 維${d === 300 ? "（預設高維）" : ""}</option>`).join("")}
+        </select></label>
+        <label>Word2Vec 架構: <select style="font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.nlpParams.w2v_arch=this.value;saveState();">
+          <option value="skipgram" ${curW2vArch === "skipgram" ? "selected" : ""}>Skip-gram</option>
+          <option value="cbow" ${curW2vArch === "cbow" ? "selected" : ""}>CBOW</option>
+        </select></label>
+      </div>` : (nlpTier === "sequence" ? `
+      <div style="margin-bottom:9px;padding:7px 10px;background:#fff;border:1px solid #fcd34d;border-radius:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.4px;">
+        <b style="color:#b45309;">⚙️ RNN / BiLSTM 參數：</b>
+        <label>隱藏層維度: <input type="number" min="16" max="128" step="16" value="${curHidden}" style="width:58px;font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.nlpParams.hidden_dim=Number(this.value)||48;saveState();" /></label>
+        <label>訓練 Epochs: <input type="number" min="6" max="40" value="${curEpochs}" style="width:54px;font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.nlpParams.epochs=Number(this.value)||16;saveState();" /></label>
+      </div>` : `
+      <div style="margin-bottom:9px;padding:7px 10px;background:#fff;border:1px solid #fcd34d;border-radius:8px;font-size:11.4px;color:#475569;">
+        🤖 優先載入本機快取預訓練 Transformer（如 BGE / MiniLM / BERT），離線無快取時自動使用 PyTorch 多頭自注意力 TransformerEncoder 骨幹並執行交叉驗證線性探針。
+      </div>`));
+
+    toolboxPanel = `
+      <div class="sec-box qc-bar" style="border-left:4px solid #d97706;background:#fffbeb;">
+        <div class="sec-banner" style="color:#b45309;"><span>📝 自然語言處理進階工具箱（詞袋 → TF-IDF → 主題模型 → 靜態詞向量 → RNN/LSTM → Transformer）</span><span class="status-pill pill-done" style="font-size:11px;">本機 psychai.nlp 實算</span></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+          ${[
+            ["lexical", "📦 (1) 詞典・詞袋・TF-IDF・主題 (4)"],
+            ["embedding", "🧭 (2) 靜態詞向量嵌入 (2)"],
+            ["sequence", "🔁 (3) 序列網路 RNN/LSTM (2)"],
+            ["transformer", "🤖 (4) Transformer / 基礎 LLM (1)"],
+          ].map(([sk, slbl]) => `
+            <button type="button" class="sub-tab ${nlpTier === sk ? "active" : ""}" style="font-size:11.4px;padding:5px 9px;" onclick="STATE.stage4.nlpSubTab='${sk}';saveState();renderStage4();">${slbl}</button>
+          `).join("")}
+        </div>
+        ${nlpVarBoxHtml}
+        <div class="opt-grid-2" style="margin-bottom:9px;">
+          ${itemsInTier.map(it => {
+            const on = selNlpAll.includes(it.key);
+            const cnt = nlpRunCnt(it.key);
+            return `
+              <button type="button" class="opt-btn ${on ? "active-blue" : ""}" onclick="toggleArr(STATE.stage4.selectedNlp,'${it.key}');saveState();renderStage4();">
+                <span class="t" style="font-size:12.2px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <span>${on ? "☑ " : "☐ "}${it.label}</span>
+                  ${cnt > 0 ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${cnt > 1 ? `已完成 ×${cnt}` : "已完成"}</span>` : ""}
+                </span>
+                <span class="d">${it.desc}</span>
+              </button>`;
+          }).join("")}
+        </div>
+        ${nlpParamHtml}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:11.6px;color:#475569;">跨四階共選 <b>${selNlpAll.length}</b> 項 ｜ 未做：<b>${pendingNlp.length}</b> 項 ｜ 已做：<b>${doneSelNlp.length}</b> 項</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${PsychAIPrimaryButton.render({
+              label: pendingNlp.length > 0
+                ? `🚀 僅執行未做項目（${pendingNlp.length} 項）`
+                : `✅ 所選 NLP 項目皆已做過`,
+              busyLabel: "⏳ NLP 實算與繪圖中（請看左側方框）...",
+              actionKey: "s4_nlp_batch",
+              onClick: "runSelectedNlpBatch(false)",
+              disabled: selNlpAll.length === 0 || pendingNlp.length === 0,
+            })}
+            ${PsychAIOutlineButton.render({
+              label: `➕ 已選項目再做一次（新增 ${selNlpAll.length} 張卡片）`,
+              busyLabel: "⏳ 新增 NLP 分析卡片中...",
+              actionKey: "s4_nlp_batch",
+              onClick: "runSelectedNlpBatch(true)",
+              disabled: selNlpAll.length === 0,
+              style: "border-color:#d97706;color:#b45309;font-weight:700;",
+            })}
+          </div>
+        </div>
+      </div>`;
+  } else if (st.activeToolbox === "cv") {
+    if (BACKEND_ONLINE && !STATE.stage4.unimodalScopeMeta && !window._cvScopeAutoRan) {
+      window._cvScopeAutoRan = true;
+      setTimeout(() => { if (typeof inspectStage4UnimodalScopes === "function") inspectStage4UnimodalScopes(false); }, 80);
+    }
+    if (!st.cvSpec || typeof st.cvSpec !== "object") st.cvSpec = {};
+    if (!st.cvParams || typeof st.cvParams !== "object") st.cvParams = {};
+    const cvTier = st.cvSubTab || "low_level"; // low_level | classical | cnn | vit
+    const cvFolders = (STATE.stage4.unimodalScopeMeta && Array.isArray(STATE.stage4.unimodalScopeMeta.subfolders))
+      ? STATE.stage4.unimodalScopeMeta.subfolders
+      : [];
+
+    const CV_CATALOG = {
+      low_level: [
+        { key: "color_histogram", label: "🎨 色彩直方圖與明暗統計", desc: "RGB / HSV 通道分佈、亮度、對比度與色彩豐富度 (Colorfulness)" },
+        { key: "edge_contour", label: "📐 邊緣密度與視覺複雜度", desc: "Canny 邊緣密度、Sobel 梯度、Laplacian 清晰度與 Shannon 熵" },
+      ],
+      classical: [
+        { key: "hog_descriptor", label: "🧱 HOG 方向梯度直方圖", desc: "空間梯度方向能量分佈＋結構形狀 PCA 特徵匯出" },
+        { key: "lbp_glcm_texture", label: "🧬 LBP 與 GLCM 紋理特徵", desc: "旋轉不變局部二值模式 (LBP)＋灰階共生矩陣紋理統計" },
+        { key: "orb_bovw", label: "📍 ORB 關鍵點與視覺詞袋 (BoVW)", desc: "對應 NLP 詞袋概念：偵測局部關鍵點並聚類為視覺詞彙碼本" },
+      ],
+      cnn: [
+        { key: "cnn_backbone", label: "🧠 深度卷積網路 (CNN / ResNet)", desc: "多層卷積視覺嵌入提取＋交叉驗證線性探針混淆矩陣" },
+      ],
+      vit: [
+        { key: "vit_patch_embed", label: "🤖 視覺 Transformer (ViT)", desc: "16×16 影像區塊多頭自注意力編碼＋8×8 空間注意力熱圖" },
+      ],
+    };
+    const allCvKeys = new Set(Object.values(CV_CATALOG).flat().map(x => x.key));
+    if (!Array.isArray(st.selectedCv)) st.selectedCv = ["color_histogram", "edge_contour", "hog_descriptor"];
+    const selCvAll = st.selectedCv.filter(k => allCvKeys.has(k));
+    const itemsInCv = CV_CATALOG[cvTier] || CV_CATALOG.low_level;
+    const cvRunCnt = (k) => countStage4DoneRuns(`cv_${k}`, false);
+    const pendingCv = selCvAll.filter(k => cvRunCnt(k) === 0);
+    const doneSelCv = selCvAll.filter(k => cvRunCnt(k) > 0);
+
+    const curBins = Number(st.cvParams.hist_bins || 16);
+    const curOrient = Number(st.cvParams.hog_orientations || 9);
+    const curVwords = Number(st.cvParams.visual_words || 12);
+
+    const cvFolderBoxHtml = `
+      <div style="margin:6px 0 9px;padding:9px 11px;background:#ffffff;border:1px solid #a5f3fc;border-radius:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="font-size:12.2px;font-weight:800;color:#0e7490;">📂 影像／影片資料來源（留空自動掃描階段 3 圖片 .jpg/.png 或影片中幀 .mp4）</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="goStage(3)">✏️ 回階段 3 修改數據</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="inspectStage4UnimodalScopes(true)">🔄 重新掃描</button>
+          </div>
+        </div>
+        <select class="form-input" style="font-size:11.4px;padding:4px 6px;" onchange="STATE.stage4.cvSpec=STATE.stage4.cvSpec||{};STATE.stage4.cvSpec.folderPath=this.value;saveState();renderStage4();">
+          <option value="" ${!st.cvSpec.folderPath ? "selected" : ""}>（自動掃描階段 3 全部影像／影片檔）</option>
+          ${cvFolders.map(sf => `<option value="${esc(sf.path)}" ${st.cvSpec.folderPath === sf.path ? "selected" : ""}>${esc(sf.rel || sf.path)} (${sf.count || 0} 檔)</option>`).join("")}
+        </select>
+      </div>`;
+
+    const cvParamHtml = cvTier === "low_level" ? `
+      <div style="margin-bottom:9px;padding:7px 10px;background:#fff;border:1px solid #a5f3fc;border-radius:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.4px;">
+        <b style="color:#0e7490;">⚙️ 基礎影像特徵參數：</b>
+        <label>RGB 直方圖分箱數: <input type="number" min="8" max="32" value="${curBins}" style="width:54px;font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.cvParams.hist_bins=Number(this.value)||16;saveState();" /></label>
+      </div>` : (cvTier === "classical" ? `
+      <div style="margin-bottom:9px;padding:7px 10px;background:#fff;border:1px solid #a5f3fc;border-radius:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.4px;">
+        <b style="color:#0e7490;">⚙️ 紋理與視覺詞袋參數：</b>
+        <label>HOG 方向數: <input type="number" min="6" max="12" value="${curOrient}" style="width:52px;font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.cvParams.hog_orientations=Number(this.value)||9;saveState();" /></label>
+        <label>視覺詞袋 K (Visual Words): <input type="number" min="4" max="32" value="${curVwords}" style="width:54px;font-size:11.2px;padding:2px 5px;" onchange="STATE.stage4.cvParams.visual_words=Number(this.value)||12;saveState();" /></label>
+      </div>` : `
+      <div style="margin-bottom:9px;padding:7px 10px;background:#fff;border:1px solid #a5f3fc;border-radius:8px;font-size:11.4px;color:#475569;">
+        🧠 優先載入本機快取之 ResNet-18 預訓練權重，離線無快取時自動切換為 PyTorch 卷積／ViT 區塊自注意力編碼器，並匯出視覺嵌入 CSV。
+      </div>`);
+
+    toolboxPanel = `
+      <div class="sec-box core-bar" style="border-left:4px solid #0891b2;background:#ecfeff;">
+        <div class="sec-banner" style="color:#0e7490;"><span>👁️ 計算機視覺特徵提取工具箱（色彩／邊緣 → HOG／紋理／視覺詞袋 → CNN → ViT）</span><span class="status-pill pill-done" style="font-size:11px;">本機 psychai.vision 實算</span></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+          ${[
+            ["low_level", "🎨 (1) 色彩・亮度・邊緣 (2)"],
+            ["classical", "🧱 (2) HOG・紋理・視覺詞袋 (3)"],
+            ["cnn", "🧠 (3) 深度卷積 CNN (1)"],
+            ["vit", "🤖 (4) 視覺 Transformer ViT (1)"],
+          ].map(([sk, slbl]) => `
+            <button type="button" class="sub-tab ${cvTier === sk ? "active" : ""}" style="font-size:11.4px;padding:5px 9px;" onclick="STATE.stage4.cvSubTab='${sk}';saveState();renderStage4();">${slbl}</button>
+          `).join("")}
+        </div>
+        ${cvFolderBoxHtml}
+        <div class="opt-grid-2" style="margin-bottom:9px;">
+          ${itemsInCv.map(it => {
+            const on = selCvAll.includes(it.key);
+            const cnt = cvRunCnt(it.key);
+            return `
+              <button type="button" class="opt-btn ${on ? "active-teal" : ""}" onclick="toggleArr(STATE.stage4.selectedCv,'${it.key}');saveState();renderStage4();">
+                <span class="t" style="font-size:12.2px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <span>${on ? "☑ " : "☐ "}${it.label}</span>
+                  ${cnt > 0 ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${cnt > 1 ? `已完成 ×${cnt}` : "已完成"}</span>` : ""}
+                </span>
+                <span class="d">${it.desc}</span>
+              </button>`;
+          }).join("")}
+        </div>
+        ${cvParamHtml}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:11.6px;color:#475569;">跨四階共選 <b>${selCvAll.length}</b> 項 ｜ 未做：<b>${pendingCv.length}</b> 項 ｜ 已做：<b>${doneSelCv.length}</b> 項</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${PsychAITealButton.render({
+              label: pendingCv.length > 0
+                ? `🚀 僅執行未做項目（${pendingCv.length} 項）`
+                : `✅ 所選 CV 項目皆已做過`,
+              busyLabel: "⏳ 計算機視覺特徵提取中（請看左側方框）...",
+              actionKey: "s4_cv_batch",
+              onClick: "runSelectedCvBatch(false)",
+              disabled: selCvAll.length === 0 || pendingCv.length === 0,
+            })}
+            ${PsychAIOutlineButton.render({
+              label: `➕ 已選項目再做一次（新增 ${selCvAll.length} 張卡片）`,
+              busyLabel: "⏳ 新增 CV 分析卡片中...",
+              actionKey: "s4_cv_batch",
+              onClick: "runSelectedCvBatch(true)",
+              disabled: selCvAll.length === 0,
+              style: "border-color:#0891b2;color:#0e7490;font-weight:700;",
             })}
           </div>
         </div>
@@ -5196,48 +5625,79 @@ function renderStage4() {
             </div>
           </div>` : `<div style="font-size:11.4px;color:#64748b;">點擊右上角「🔄 重新掃描」即可載入階段 3 量表／評分資料表並選擇納入分析的題項變項。</div>`}
       </div>`;
-    const PSYCH_ITEMS = [
-      { key: "irr_alpha", label: "🎯 評分者信度與內部一致性 (ICC / α)", desc: "評分者相關熱圖＋ICC(A,k) .75 門檻長條圖" },
-      { key: "efa_cfa", label: "📐 探索性／驗證性因素分析 (EFA / CFA)", desc: "題項相關熱圖＋KMO＋陡坡圖與因素負荷矩陣" },
-      { key: "irt", label: "📏 項目反應理論 (IRT · 2PL)", desc: "鑑別度 a × 難度 b 分佈＋項目特徵曲線 (ICC)" },
-      { key: "psych_network", label: "🕸️ 心理網絡分析 (Partial Correlation)", desc: "正則化偏相關網絡圖＋節點中心性排序圖" },
-    ];
-    const validP = new Set(PSYCH_ITEMS.map(x => x.key));
+    const psychSub = st.psychSubTab || "reliability"; // reliability | validity | modern
+    const PSYCH_CATALOG = {
+      reliability: [
+        { key: "irr_alpha", label: "🎯 評分者信度與內部一致性 (ICC / α)", desc: "評分者相關熱圖＋ICC(A,k) .75 門檻長條圖" },
+        { key: "omega_split_half", label: "📐 McDonald's ω、折半信度與項目分析", desc: "ω / α / Spearman-Brown / Guttman λ2＋校正題總相關 r_it 與刪題後 α" },
+        { key: "test_retest", label: "🔁 重測信度與 Bland-Altman 一致性", desc: "T1/T2 相關、ICC(A,1)、測量標準誤 SEM、MDC95 與 95% 一致性界限圖" },
+      ],
+      validity: [
+        { key: "efa_cfa", label: "📐 結構效度：因素分析 (EFA / CFA)", desc: "題項相關熱圖＋KMO＋陡坡圖與因素負荷矩陣" },
+        { key: "convergent_discriminant", label: "🎯 聚合與區辨效度 (AVE / CR / HTMT)", desc: "組合信度 CR、平均變異抽取量 AVE、Fornell-Larcker 與 HTMT 熱圖" },
+        { key: "criterion_validity", label: "📈 效標關聯效度與 ROC 診斷切點", desc: "同時／預測效度 r / R²＋ROC 曲線、AUC 與 Youden 最佳臨床切點" },
+        { key: "measurement_invariance", label: "⚖️ 跨群組測量等值性 (Metric / Scalar)", desc: "跨組因素負荷一致性 Tucker φ、Metric Δλ 與 Scalar 題項差異 (DIF)" },
+      ],
+      modern: [
+        { key: "irt", label: "📏 項目反應理論 (IRT · 2PL)", desc: "鑑別度 a × 難度 b 分佈＋項目特徵曲線 (ICC)" },
+        { key: "psych_network", label: "🕸️ 心理網絡分析 (Partial Correlation)", desc: "正則化偏相關網絡圖＋節點中心性排序圖" },
+      ],
+    };
+    const validP = new Set(Object.values(PSYCH_CATALOG).flat().map(x => x.key));
     const selPsych = (Array.isArray(st.selectedPsych) ? st.selectedPsych : []).filter(k => validP.has(k));
-    const isPDone = (k) => !!(st.analysisCards?.[`psych_${k}`] && st.analysisCards[`psych_${k}`].stepState === "done");
+    const psychItemsInSub = PSYCH_CATALOG[psychSub] || PSYCH_CATALOG.reliability;
+    const psychRunCnt = (k) => countStage4DoneRuns(`psych_${k}`, false);
+    const isPDone = (k) => psychRunCnt(k) > 0;
     const pendingPsych = selPsych.filter(k => !isPDone(k));
+    const doneSelPsych = selPsych.filter(k => isPDone(k));
     toolboxPanel = `
       <div class="sec-box emo-bar" style="border-left:4px solid #0f766e;background:#f0fdfa;">
-        <div class="sec-banner" style="color:#0f766e;"><span>🧠 心理測量與信效度分析工具箱（各自獨立左側三段式方框）</span>${renderCostPill("emp_s4_ml")}</div>
-        ${psychVarBoxHtml}
-        <div style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:8px;">
-          專注於量表與評分資料之測量學檢核（含原移入之評分者信度 ICC / α、因素分析、IRT 與心理網絡分析），由本機 <code>psychai.psychometrics</code> 直接實算。
+        <div class="sec-banner" style="color:#0f766e;"><span>🧠 心理測量與信效度分析工具箱（信度 3 項 · 效度 4 項 · 現代模型 2 項）</span>${renderCostPill("emp_s4_ml")}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+          ${[
+            ["reliability", "🛡️ (1) 信度分析 (3)"],
+            ["validity", "🎯 (2) 效度分析 (4)"],
+            ["modern", "📏 (3) 現代心理測量 (2)"],
+          ].map(([sk, slbl]) => `
+            <button type="button" class="sub-tab ${psychSub === sk ? "active" : ""}" style="font-size:11.6px;padding:5px 10px;" onclick="STATE.stage4.psychSubTab='${sk}';saveState();renderStage4();">${slbl}</button>
+          `).join("")}
         </div>
+        ${psychVarBoxHtml}
         <div class="opt-grid-2" style="margin-bottom:10px;">
-          ${PSYCH_ITEMS.map(it => {
+          ${psychItemsInSub.map(it => {
             const on = selPsych.includes(it.key);
-            const done = isPDone(it.key);
+            const cnt = psychRunCnt(it.key);
             return `
               <button type="button" class="opt-btn ${on ? "active-teal" : ""}" onclick="toggleArr(STATE.stage4.selectedPsych,'${it.key}');saveState();renderStage4();">
                 <span class="t" style="font-size:12.2px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
                   <span>${on ? "☑ " : "☐ "}${it.label}${PsychAIHelpBadge.render(it.key)}</span>
-                  ${done ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">已完成</span>` : ""}
+                  ${cnt > 0 ? `<span class="status-pill pill-done" style="font-size:10px;padding:1px 5px;">${cnt > 1 ? `已完成 ×${cnt}` : "已完成"}</span>` : ""}
                 </span>
                 <span class="d">${it.desc}</span>
               </button>`;
           }).join("")}
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:11.6px;color:#475569;">已選 <b>${selPsych.length}</b> 項 ｜ 待執行：<b>${pendingPsych.length}</b> 項</span>
-          ${PsychAITealButton.render({
-            label: pendingPsych.length > 0
-              ? `🚀 開始執行已選心理測量（執行 ${pendingPsych.length} 項）`
-              : `✅ 所選心理測量皆已完成`,
-            busyLabel: "⏳ 心理測量實算中（請看左側方框）...",
-            actionKey: "s4_psych_batch",
-            onClick: "runSelectedPsychBatch()",
-            disabled: selPsych.length === 0,
-          })}
+          <span style="font-size:11.6px;color:#475569;">已選 <b>${selPsych.length}</b> 項 ｜ 未做：<b>${pendingPsych.length}</b> 項 ｜ 已做：<b>${doneSelPsych.length}</b> 項</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${PsychAITealButton.render({
+              label: pendingPsych.length > 0
+                ? `🚀 僅執行未做項目（${pendingPsych.length} 項）`
+                : `✅ 所選心理測量皆已做過`,
+              busyLabel: "⏳ 心理測量實算中（請看左側方框）...",
+              actionKey: "s4_psych_batch",
+              onClick: "runSelectedPsychBatch(false)",
+              disabled: selPsych.length === 0 || pendingPsych.length === 0,
+            })}
+            ${PsychAIOutlineButton.render({
+              label: `➕ 已選項目再做一次（新增 ${selPsych.length} 張卡片）`,
+              busyLabel: "⏳ 新增心理測量卡片中...",
+              actionKey: "s4_psych_batch",
+              onClick: "runSelectedPsychBatch(true)",
+              disabled: selPsych.length === 0,
+              style: "border-color:#0f766e;color:#0f766e;font-weight:700;",
+            })}
+          </div>
         </div>
       </div>`;
   }
@@ -5247,10 +5707,12 @@ function renderStage4() {
     preprocess: "🧹 數據預處理",
     psychometrics: "🧠 心理測量",
     unimodal: "🎯 單模態分析",
-    stats: "📊 傳統統計",
+    stats: "📊 統計方法",
     multimodal: "🧬 多模態分析",
     ml: "🤖 機器學習",
     llm: "✨ 大模型分析",
+    nlp: "📝 自然語言處理",
+    cv: "👁️ 計算機視覺",
   };
   const aiPlanBlock = `
     <div class="ai-rec-card" style="margin-bottom:8px;">
@@ -5328,43 +5790,53 @@ function renderStage4() {
 
   const selectedPrepCount = Array.isArray(st.selectedPreprocess) ? st.selectedPreprocess.length : 0;
   const selectedLlmCount = SINGLE_CAPABILITY_CATALOG.filter(e => (st.selectedExps || []).includes(e.id)).length;
+  const selectedNlpCount = Array.isArray(st.selectedNlp) ? st.selectedNlp.length : 3;
+  const selectedCvCount = Array.isArray(st.selectedCv) ? st.selectedCv.length : 3;
   const manualBlock = `
     <div class="sub-tabs">
       <button class="sub-tab ${st.activeToolbox === "preprocess" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='preprocess';saveState();renderStage4();">🧹 數據預處理 (${selectedPrepCount})</button>
-      <button class="sub-tab ${st.activeToolbox === "stats" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='stats';saveState();renderStage4();">📊 傳統統計 (${st.selectedStats.length})</button>
+      <button class="sub-tab ${st.activeToolbox === "stats" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='stats';saveState();renderStage4();">📊 統計方法 (${st.selectedStats.length})</button>
       <button class="sub-tab ${st.activeToolbox === "unimodal" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='unimodal';saveState();renderStage4();">🎯 單模態分析 (${Array.isArray(st.selectedUnimodals) ? st.selectedUnimodals.length : selectedUnimodalCount})</button>
       <button class="sub-tab ${st.activeToolbox === "multimodal" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='multimodal';saveState();renderStage4();">🧬 多模態分析 (${selectedFusionCount})</button>
       <button class="sub-tab ${st.activeToolbox === "llm" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='llm';saveState();renderStage4();">✨ 大模型分析 (${selectedLlmCount})</button>
       <button class="sub-tab ${st.activeToolbox === "ml" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='ml';saveState();renderStage4();">🤖 機器學習 (${st.selectedMl.length})</button>
       <button class="sub-tab ${st.activeToolbox === "psychometrics" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='psychometrics';saveState();renderStage4();">🧠 心理測量 (${st.selectedPsych.length})</button>
+      <button class="sub-tab ${st.activeToolbox === "nlp" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='nlp';saveState();renderStage4();">📝 自然語言處理 (${selectedNlpCount})</button>
+      <button class="sub-tab ${st.activeToolbox === "cv" ? "active" : ""}" onclick="STATE.stage4.activeToolbox='cv';saveState();renderStage4();">👁️ 計算機視覺 (${selectedCvCount})</button>
     </div>
 
     ${toolboxPanel}`;
 
   right.innerHTML = `
     <div class="card-title">
-      <span>${rightMode === "ai_plan" ? "✨ AI 分析建議（操作區）" : "🧰 手動數據分析（操作區）"}</span>
+      <span>${rightMode === "ai_plan" ? "✨ AI 分析建議（操作區）" : (rightMode === "chat_toolbox" ? "💬 對話操作工具箱（受控模式）" : "🧰 手動數據分析（操作區）")}</span>
       <button class="btn btn-outline btn-sm" onclick="openSettingsModal('models')">⚙ 設定模型</button>
     </div>
 
-    <div class="opt-grid-2" style="margin-bottom:10px;">
-      <button class="opt-btn ${rightMode === "ai_plan" ? "active-purple" : ""}" style="padding:7px 10px;" onclick="STATE.stage4.rightMode='ai_plan';saveState();renderStage4();">
-        <span class="t" style="font-size:12.8px;">✨ AI 分析建議</span>
-        <span class="d" style="font-size:11.2px;">依階段 1–3 自動規劃步驟並對話微調</span>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px;">
+      <button class="opt-btn ${rightMode === "ai_plan" ? "active-purple" : ""}" style="padding:7px 9px;" onclick="STATE.stage4.rightMode='ai_plan';saveState();renderStage4();">
+        <span class="t" style="font-size:12.4px;">✨ AI 分析建議</span>
+        <span class="d" style="font-size:10.8px;">依階段 1–3 自動規劃步驟</span>
       </button>
-      <button class="opt-btn ${rightMode === "manual" ? "active-blue" : ""}" style="padding:7px 10px;" onclick="STATE.stage4.rightMode='manual';saveState();renderStage4();">
-        <span class="t" style="font-size:12.8px;">🧰 手動數據分析</span>
-        <span class="d" style="font-size:11.2px;">數據預處理 / 傳統統計 / 單模態 / 多模態融合 / ML / 心理測量</span>
+      <button class="opt-btn ${rightMode === "chat_toolbox" ? "active-teal" : ""}" style="padding:7px 9px;" onclick="STATE.stage4.rightMode='chat_toolbox';saveState();renderStage4();">
+        <span class="t" style="font-size:12.4px;">💬 對話操作工具箱</span>
+        <span class="d" style="font-size:10.8px;">受控對話調用內建工具箱</span>
+      </button>
+      <button class="opt-btn ${rightMode === "manual" ? "active-blue" : ""}" style="padding:7px 9px;" onclick="STATE.stage4.rightMode='manual';saveState();renderStage4();">
+        <span class="t" style="font-size:12.4px;">🧰 手動數據分析</span>
+        <span class="d" style="font-size:10.8px;">8 大手動分析工具箱</span>
       </button>
     </div>
 
-    ${rightMode === "ai_plan" ? aiPlanBlock : manualBlock}
+    ${rightMode === "ai_plan" ? aiPlanBlock : (rightMode === "chat_toolbox" ? (typeof renderStage4ToolboxChatPanel === "function" ? renderStage4ToolboxChatPanel() : manualBlock) : manualBlock)}
 
     <div style="display:flex;justify-content:flex-end;margin-top:10px;">
       <button class="btn btn-teal btn-sm" onclick="STATE.stage4.pageTab='viz';saveState();renderStage4();">下一步：4.2 可視化（對話作圖） →</button>
     </div>`;
   const aStream = document.getElementById("s4AnalysisChatStream");
   if (aStream) aStream.scrollTop = aStream.scrollHeight;
+  const tcStream = document.getElementById("s4ToolboxChatStream");
+  if (tcStream) tcStream.scrollTop = tcStream.scrollHeight;
 }
 
 async function sendStage4AnalysisChat() {
@@ -5577,7 +6049,7 @@ async function runRealStage4FromToolboxes() {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線至本機後端才能執行真實 Python 分析");
   const st = STATE.stage4;
   const instr = `請根據工作區內的真實原始數據檔案，撰寫並執行 Python 腳本完成目前已勾選的工具箱項目：`
-    + `傳統統計(${(st.selectedStats || []).join(",")})、`
+    + `統計方法(${(st.selectedStats || []).join(",")})、`
     + `機器學習(${(st.selectedMl || []).join(",")})、`
     + `效度防線(${(st.safeguards || []).join(",")})、`
     + `多模態配置(${(st.selectedExps || []).join(",")})，`
@@ -6286,6 +6758,10 @@ function renderSettingsModal() {
             <button class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteSharedDataset('${d.id}')">🗑 移除</button>
           </div>`).join("") : `<div class="q-help">此分類尚無資料集。</div>`}
       </div>`;
+  } else if (tab === "writing_style") {
+    body.innerHTML = typeof renderWritingStyleSettingsTab === "function"
+      ? renderWritingStyleSettingsTab()
+      : `<div class="q-help">個人化撰寫風格模組載入中...</div>`;
   } else {
     const d = STATE.settings.defaults;
     body.innerHTML = `
@@ -7209,12 +7685,15 @@ class PsychAIAnalysisCard extends PsychAIComponent {
       ? "runStage4FacialPipeline(true)"
       : "";
     const isCollapsed = !!(this.data && this.data.collapsed);
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
     return `
       <div id="card_${this.esc(this.cardId)}" class="sec-box prag-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #7c3aed;background:#faf5ff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.8px;font-weight:800;color:#5b21b6;cursor:pointer;" onclick="toggleStage4CardCollapse('${this.esc(this.cardId)}')">${isCollapsed ? "▸ " : "▾ "}${this.esc(this.title)}</span>
+          <span style="font-size:13.8px;font-weight:800;color:#5b21b6;cursor:pointer;" onclick="toggleStage4CardCollapse('${this.esc(this.cardId)}')">${isCollapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${this.statusBadge}
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4CardCollapse('${this.esc(this.cardId)}')">${isCollapsed ? "▸ 展開" : "▾ 收合"}</button>
             ${rerunExpr ? `<button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="${rerunExpr}">🔄 重跑</button>` : ""}
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;border-color:#fca5a5;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')" title="徹底移除此分析卡片並刪除本機產出的特徵檔與圖表">🗑 徹底移除</button>
@@ -7264,13 +7743,20 @@ class PsychAIFacialExpressionCard extends PsychAIAnalysisCard {
     const avg = d.sampleAvgMetrics || {};
     const fBadge = (k) => (window.PsychAIHelpBadge && typeof window.PsychAIHelpBadge.renderFeature === "function")
       ? window.PsychAIHelpBadge.renderFeature(k) : "";
-    const metricPills = Object.keys(avg).length
-      ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;font-size:11.4px;">
-          <span class="status-pill pill-teal">AU06 臉頰抬升${fBadge("AU06")}: ${avg.AU06 ?? "-"}</span>
-          <span class="status-pill pill-teal">AU12 嘴角上揚${fBadge("AU12")}: ${avg.AU12 ?? "-"}</span>
-          <span class="status-pill pill-teal">AU01 內眉上揚${fBadge("AU01")}: ${avg.AU01 ?? "-"}</span>
-          <span class="status-pill pill-teal">AU04 皺眉${fBadge("AU04")}: ${avg.AU04 ?? "-"}</span>
-          <span class="status-pill pill-teal">Yaw 偏轉${fBadge("Yaw")}: ${avg.Yaw ?? "-"}</span>
+    const avgKeys = Object.keys(avg);
+    const auNameMap = {
+      AU01: "內眉上揚", AU02: "外眉上揚", AU04: "眉頭緊皺", AU05: "上眼瞼抬高",
+      AU06: "臉頰抬升", AU07: "眼瞼緊繃", AU09: "皺鼻", AU10: "上唇抬升",
+      AU12: "嘴角上揚", AU14: "酒窩收緊", AU15: "嘴角下壓", AU17: "下巴抬升",
+      AU20: "嘴唇拉伸", AU23: "嘴唇緊抿", AU25: "雙唇微張", AU26: "下頷張開",
+      AU43: "閉眼眨眼", Yaw: "偏轉 Yaw", Pitch: "俯仰 Pitch", FaceRectWidth: "臉寬 FaceW",
+    };
+    const metricPills = avgKeys.length
+      ? `<div style="margin-top:6px;">
+          <div style="font-size:11px;color:#475569;margin-bottom:4px;font-weight:700;">即時量測之全部 ${avgKeys.length} 項面部特徵均值（完整 28 項靜／動態特徵見下方第 2 部分）：</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;font-size:11px;">
+            ${avgKeys.map(k => `<span class="status-pill pill-teal">${this.esc(k)} ${this.esc(auNameMap[k] || "")}${fBadge(k)}: ${avg[k] ?? "-"}</span>`).join("")}
+          </div>
         </div>` : "";
     const body = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:12px;color:#475569;">
@@ -7470,7 +7956,7 @@ window.selectStage4TargetLlmModel = selectStage4TargetLlmModel;
  * Strict-OOP 3-Part Left-Pane Card for Traditional Statistics (including Path Diagrams & Hierarchical ΔR² Plots).
  */
 class PsychAIStatsCard extends PsychAIAnalysisCard {
-  constructor(methodKey, data = {}) {
+  constructor(methodKey, data = {}, cardIdOverride = "") {
     const res = data.result || {};
     const stepState = data.stepState || "idle";
     const badge = stepState === "done"
@@ -7479,7 +7965,7 @@ class PsychAIStatsCard extends PsychAIAnalysisCard {
         ? `<span class="status-pill pill-warn" style="font-size:11px;">⚠️ 執行錯誤</span>`
         : `<span class="status-pill pill-purple" style="font-size:11px;">⏳ 統計實算中...</span>`);
     super({
-      cardId: `stats_${methodKey}`,
+      cardId: cardIdOverride || `stats_${methodKey}`,
       title: res.title || `📊 統計分析：${methodKey}`,
       statusBadge: badge,
       data,
@@ -7489,13 +7975,16 @@ class PsychAIStatsCard extends PsychAIAnalysisCard {
 
   render() {
     const collapsed = !!this.data.collapsed;
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
     return `
       <div id="card_${this.esc(this.cardId)}" class="sec-box core-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #2563eb;background:#f8fafc;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.6px;font-weight:800;color:#1e3a8a;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(this.title)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-size:13.6px;font-weight:800;color:#1e3a8a;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${this.statusBadge}
-            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleStatsCard('${this.esc(this.methodKey)}', true, 'full')">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleStatsCard('${this.esc(this.methodKey)}', true, 'full', '${this.esc(this.cardId)}')">🔄 重跑</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ 展開" : "▾ 收合"}</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')">🗑 移除</button>
           </div>
@@ -7549,8 +8038,26 @@ class PsychAIStatsCard extends PsychAIAnalysisCard {
         ${uv.groupCol ? `<span><b>分組 (Group)：</b>${this.esc(uv.groupCol)}</span>` : ""}
       </div>` : "";
 
+    const selSteps = Array.isArray(r.selectionSteps) ? r.selectionSteps : [];
+    const selStepsHtml = selSteps.length ? `
+      <div style="margin-top:8px;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;">
+        <div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:6px;">🪜 多步驟特徵選擇流水線（共 ${selSteps.length} 步，逐一呈現各方法篩選結果）：</div>
+        <div style="display:grid;gap:6px;">
+          ${selSteps.map(stItem => `
+            <div style="padding:6px 9px;background:#ffffff;border:1px solid #dcfce7;border-left:3px solid #059669;border-radius:6px;font-size:11.5px;color:#1e293b;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <b>${this.esc(stItem.methodName || "")}</b>
+                <span class="status-pill pill-teal" style="font-size:10.4px;">${this.esc(stItem.criterion || "")}</span>
+              </div>
+              <div style="color:#334155;margin-top:3px;line-height:1.45;">${this.esc(stItem.summary || "")}</div>
+              ${Array.isArray(stItem.droppedCols) && stItem.droppedCols.length ? `<div style="color:#b91c1c;margin-top:2px;font-size:11px;">🚫 篩除欄位：${stItem.droppedCols.map(x => `<code>${this.esc(x)}</code>`).join(" ")}</div>` : ""}
+            </div>`).join("")}
+        </div>
+      </div>` : "";
+
     return (
       usedVarBar
+      + selStepsHtml
       + this.renderPartContainer(1, p1.title || "資料分佈與前提檢核", "done", p1Html)
       + this.renderPartContainer(2, p2.title || "核心統計檢定表", "done", p2Html)
       + this.renderPartContainer(3, p3.title || "統計可視化圖表與 APA 7 報告", "done", p3Html)
@@ -7815,18 +8322,38 @@ function toggleStatsIvCol(col) {
 }
 window.toggleStatsIvCol = toggleStatsIvCol;
 
-async function runSingleStatsCard(methodKey, forceRerun = false, runMode = "full") {
+async function runSingleStatsCard(methodKey, forceRerun = false, runMode = "full", targetCardId = "", asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行統計實算");
   if (!STATE.stage4.statsVariableSpec || !STATE.stage4.statsVariableSpec.tablePath) {
     await inspectStatsVariablesFromStage12(false);
   }
   if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
-  const cid = `stats_${methodKey}`;
+  const baseKey = `stats_${methodKey}`;
+  let cid = targetCardId || baseKey;
+  let runSeq = getStage4RunSeq(cid, STATE.stage4.analysisCards[cid]);
+  if (asNewInstance) {
+    const alloc = allocateStage4CardId(baseKey, true);
+    cid = alloc.cid;
+    runSeq = alloc.runSeq;
+  }
   const existing = STATE.stage4.analysisCards[cid];
-  if (!forceRerun && existing && existing.stepState === "done" && (runMode === "pilot" || existing.runMode !== "pilot")) {
+  if (!forceRerun && !asNewInstance && existing && existing.stepState === "done" && (runMode === "pilot" || existing.runMode !== "pilot")) {
     return;
   }
-  STATE.stage4.analysisCards[cid] = { stepState: "running", runMode, result: null, error: "", _ts: Date.now() };
+  const prevCustomName = (existing && existing.customName) || "";
+  const createdAt = (existing && existing.createdAt) || Date.now();
+  const useSpec = (forceRerun && targetCardId && existing && existing._savedSpec)
+    ? existing._savedSpec
+    : (STATE.stage4.statsVariableSpec ? JSON.parse(JSON.stringify(STATE.stage4.statsVariableSpec)) : null);
+  const useRob = (forceRerun && targetCardId && existing && existing._savedRob)
+    ? existing._savedRob
+    : (STATE.stage4.statsRobustness ? JSON.parse(JSON.stringify(STATE.stage4.statsRobustness)) : { bootstrap: true, permutation: false, fdr: true });
+
+  STATE.stage4.analysisCards[cid] = {
+    stepState: "running", runMode, result: null, error: "",
+    baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+    _savedSpec: useSpec, _savedRob: useRob, _ts: Date.now(),
+  };
   saveState();
   renderStage4();
   try {
@@ -7836,14 +8363,22 @@ async function runSingleStatsCard(methodKey, forceRerun = false, runMode = "full
       dataPaths: _collectStage3DataPaths(),
       methodKey,
       runMode,
-      variableSpec: STATE.stage4.statsVariableSpec || null,
-      robustnessOptions: STATE.stage4.statsRobustness || { bootstrap: true, permutation: false, fdr: true },
+      variableSpec: useSpec,
+      robustnessOptions: useRob,
     });
-    STATE.stage4.analysisCards[cid] = { stepState: "done", runMode, result: res, error: "", _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "done", runMode, result: res, error: "",
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedRob: useRob, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
   } catch (e) {
-    STATE.stage4.analysisCards[cid] = { stepState: "error", runMode, result: null, error: e.message, _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "error", runMode, result: null, error: e.message,
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedRob: useRob, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
     toast(`❌ 統計分析 ${methodKey} 失敗：${e.message}`);
@@ -7851,48 +8386,52 @@ async function runSingleStatsCard(methodKey, forceRerun = false, runMode = "full
 }
 window.runSingleStatsCard = runSingleStatsCard;
 
-async function runSelectedStatsBatch(runMode = "full") {
-  if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行傳統統計分析");
+async function runSelectedStatsBatch(runMode = "full", asNewInstance = false) {
+  if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行統計方法分析");
   const validKeys = new Set(["anova_lmm", "hierarchical_reg", "sem_lavaan", "mediation", "corr_partial", "nonparam_group"]);
   const sel = (Array.isArray(STATE.stage4.selectedStats) ? STATE.stage4.selectedStats : []).filter(k => validKeys.has(k));
-  if (!sel.length) return toast("⚠️ 請先至少勾選 1 項核心傳統統計模型");
-  const pending = sel.filter(k => {
-    const c = STATE.stage4.analysisCards?.[`stats_${k}`];
-    if (!c || c.stepState !== "done") return true;
-    return runMode === "full" && c.runMode === "pilot";
-  });
-  if (!pending.length) {
-    return toast("✅ 所選傳統統計模型皆已完成（已完成項目自動跳過；如需重跑請點左側卡片右上角「🔄 重跑」）。");
+  if (!sel.length) return toast("⚠️ 請先至少勾選 1 項核心統計方法模型");
+  const targets = asNewInstance
+    ? sel
+    : sel.filter(k => {
+        const fullCnt = countStage4DoneRuns(`stats_${k}`, true);
+        if (runMode === "full") return fullCnt === 0;
+        return countStage4DoneRuns(`stats_${k}`, false) === 0;
+      });
+  if (!targets.length) {
+    return toast("✅ 所選統計方法模型皆已完成；若要對相同或不同變數再做一次，請點「➕ 已選項目再做一次（新增卡片）」。");
   }
   return PsychAIGuard.run("s4_stats_batch", async () => {
-    for (const sk of pending) {
-      await runSingleStatsCard(sk, false, runMode);
+    for (const sk of targets) {
+      await runSingleStatsCard(sk, false, runMode, "", asNewInstance);
     }
-    toast(`✅ 傳統統計完成（本次執行 ${pending.length} 項，結果已逐一呈現於左側獨立方框）！`);
+    toast(`✅ 統計方法完成（本次${asNewInstance ? "新增" : "執行"} ${targets.length} 項，已於左側建立獨立方框，可點「✏️ 命名」自訂步驟名稱）！`);
   });
 }
 window.runSelectedStatsBatch = runSelectedStatsBatch;
 
 class PsychAIPreprocessCard extends PsychAIStatsCard {
-  constructor(methodKey, data = {}) {
-    super(methodKey, data);
-    this.cardId = `prep_${methodKey}`;
+  constructor(methodKey, data = {}, cardIdOverride = "") {
+    super(methodKey, data, cardIdOverride || `prep_${methodKey}`);
     const res = data.result || {};
     this.title = res.title || `🧹 數據預處理：${methodKey}`;
   }
   render() {
     const collapsed = !!this.data.collapsed;
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
     const savedCsv = this.data?.result?.savedCsvPath || "";
     const csvBanner = savedCsv
-      ? `<div style="margin-top:6px;padding:5px 8px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:6px;font-size:11.4px;color:#0369a1;word-break:break-all;">💾 已匯出處理後資料檔：<code>${this.esc(savedCsv)}</code>（可於重新掃描後直接供傳統統計／機器學習使用）</div>`
+      ? `<div style="margin-top:6px;padding:5px 8px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:6px;font-size:11.4px;color:#0369a1;word-break:break-all;">💾 已匯出處理後資料檔：<code>${this.esc(savedCsv)}</code>（可於重新掃描後直接供統計方法／機器學習使用）</div>`
       : "";
     return `
       <div id="card_${this.esc(this.cardId)}" class="sec-box core-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #0284c7;background:#f0f9ff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.6px;font-weight:800;color:#0369a1;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(this.title)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-size:13.6px;font-weight:800;color:#0369a1;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${this.statusBadge}
-            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSinglePreprocessCard('${this.esc(this.methodKey)}', true)">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSinglePreprocessCard('${this.esc(this.methodKey)}', true, '${this.esc(this.cardId)}')">🔄 重跑</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ 展開" : "▾ 收合"}</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')">🗑 移除</button>
           </div>
@@ -7919,14 +8458,39 @@ function togglePreprocessFeatCol(col) {
 }
 window.togglePreprocessFeatCol = togglePreprocessFeatCol;
 
-async function runSinglePreprocessCard(methodKey, forceRerun = false) {
+async function runSinglePreprocessCard(methodKey, forceRerun = false, targetCardId = "", asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行數據預處理");
   if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
-  const cid = `prep_${methodKey}`;
-  if (!forceRerun && STATE.stage4.analysisCards[cid] && STATE.stage4.analysisCards[cid].stepState === "done") return;
-  const spec = (STATE.stage4.preprocessSpec && typeof STATE.stage4.preprocessSpec === "object") ? STATE.stage4.preprocessSpec : {};
-  const params = (STATE.stage4.preprocessParams && typeof STATE.stage4.preprocessParams === "object") ? STATE.stage4.preprocessParams : {};
-  STATE.stage4.analysisCards[cid] = { stepState: "running", runMode: "full", result: null, error: "", _ts: Date.now() };
+  const baseKey = `prep_${methodKey}`;
+  let cid = targetCardId || baseKey;
+  let runSeq = getStage4RunSeq(cid, STATE.stage4.analysisCards[cid]);
+  if (asNewInstance) {
+    const alloc = allocateStage4CardId(baseKey, true);
+    cid = alloc.cid;
+    runSeq = alloc.runSeq;
+  }
+  const existing = STATE.stage4.analysisCards[cid];
+  if (!forceRerun && !asNewInstance && existing && existing.stepState === "done") return;
+  const prevCustomName = (existing && existing.customName) || "";
+  const createdAt = (existing && existing.createdAt) || Date.now();
+  const curSpec = (STATE.stage4.preprocessSpec && typeof STATE.stage4.preprocessSpec === "object") ? STATE.stage4.preprocessSpec : {};
+  const curParams = (STATE.stage4.preprocessParams && typeof STATE.stage4.preprocessParams === "object") ? STATE.stage4.preprocessParams : {};
+  const useSpec = (forceRerun && targetCardId && existing && existing._savedSpec)
+    ? existing._savedSpec
+    : {
+        tablePath: curSpec.tablePath || "",
+        targetCol: curSpec.targetCol || "",
+        featureCols: Array.isArray(curSpec.featureCols) ? [...curSpec.featureCols] : [],
+      };
+  const useParams = (forceRerun && targetCardId && existing && existing._savedParams)
+    ? existing._savedParams
+    : JSON.parse(JSON.stringify(curParams));
+
+  STATE.stage4.analysisCards[cid] = {
+    stepState: "running", runMode: "full", result: null, error: "",
+    baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+    _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+  };
   saveState();
   renderStage4();
   try {
@@ -7935,18 +8499,22 @@ async function runSinglePreprocessCard(methodKey, forceRerun = false) {
       localFolderPath: _normalizeManualPath(STATE.localFolderPath || ""),
       dataPaths: _collectStage3DataPaths(),
       methodKey,
-      variableSpec: {
-        tablePath: spec.tablePath || "",
-        targetCol: spec.targetCol || "",
-        featureCols: Array.isArray(spec.featureCols) ? spec.featureCols : [],
-      },
-      params,
+      variableSpec: useSpec,
+      params: useParams,
     });
-    STATE.stage4.analysisCards[cid] = { stepState: "done", runMode: "full", result: res, error: "", _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "done", runMode: "full", result: res, error: "",
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
   } catch (e) {
-    STATE.stage4.analysisCards[cid] = { stepState: "error", runMode: "full", result: null, error: e.message, _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "error", runMode: "full", result: null, error: e.message,
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
     toast(`❌ 數據預處理 ${methodKey} 失敗：${e.message}`);
@@ -7954,40 +8522,42 @@ async function runSinglePreprocessCard(methodKey, forceRerun = false) {
 }
 window.runSinglePreprocessCard = runSinglePreprocessCard;
 
-async function runSelectedPreprocessBatch() {
+async function runSelectedPreprocessBatch(asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行數據預處理");
   const validP = new Set(["missing_impute", "outlier_winsorize", "scaling_transform", "encode_balance", "pca_dr", "tsne_dr", "lda_dr", "poly_interaction", "feature_selection", "aggregate_ratio"]);
   const sel = (Array.isArray(STATE.stage4.selectedPreprocess) ? STATE.stage4.selectedPreprocess : []).filter(k => validP.has(k));
   if (!sel.length) return toast("⚠️ 請先至少勾選 1 項數據預處理功能");
-  const pending = sel.filter(k => !(STATE.stage4.analysisCards?.[`prep_${k}`]?.stepState === "done"));
-  if (!pending.length) {
-    return toast("✅ 所選數據預處理項目皆已完成（如需重跑請點左側卡片右上角「🔄 重跑」）。");
+  const targets = asNewInstance ? sel : sel.filter(k => countStage4DoneRuns(`prep_${k}`, false) === 0);
+  if (!targets.length) {
+    return toast("✅ 所選數據預處理項目皆已完成；若要對相同或不同變數再做一次，請點「➕ 已選項目再做一次（新增卡片）」。");
   }
   return PsychAIGuard.run("s4_prep_batch", async () => {
-    for (const pk of pending) {
-      await runSinglePreprocessCard(pk, false);
+    for (const pk of targets) {
+      await runSinglePreprocessCard(pk, false, "", asNewInstance);
     }
-    toast(`✅ 數據預處理完成（本次執行 ${pending.length} 項，結果與輸出 CSV 已呈現於左側方框）！`);
+    toast(`✅ 數據預處理完成（本次${asNewInstance ? "新增" : "執行"} ${targets.length} 項，已於左側建立獨立方框）！`);
   });
 }
 window.runSelectedPreprocessBatch = runSelectedPreprocessBatch;
 
 class PsychAIPsychCard extends PsychAIStatsCard {
-  constructor(methodKey, data = {}) {
-    super(methodKey, data);
-    this.cardId = `psych_${methodKey}`;
+  constructor(methodKey, data = {}, cardIdOverride = "") {
+    super(methodKey, data, cardIdOverride || `psych_${methodKey}`);
     const res = data.result || {};
     this.title = res.title || `🧠 心理測量：${methodKey}`;
   }
   render() {
     const collapsed = !!this.data.collapsed;
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
     return `
       <div id="card_${this.esc(this.cardId)}" class="sec-box emo-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #0f766e;background:#f0fdfa;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.6px;font-weight:800;color:#115e59;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(this.title)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-size:13.6px;font-weight:800;color:#115e59;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${this.statusBadge}
-            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSinglePsychCard('${this.esc(this.methodKey)}', true)">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSinglePsychCard('${this.esc(this.methodKey)}', true, '${this.esc(this.cardId)}')">🔄 重跑</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ 展開" : "▾ 收合"}</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')">🗑 移除</button>
           </div>
@@ -8014,13 +8584,31 @@ function togglePsychItemCol(col) {
 }
 window.togglePsychItemCol = togglePsychItemCol;
 
-async function runSinglePsychCard(methodKey, forceRerun = false) {
+async function runSinglePsychCard(methodKey, forceRerun = false, targetCardId = "", asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行心理測量實算");
   if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
-  const cid = `psych_${methodKey}`;
-  if (!forceRerun && STATE.stage4.analysisCards[cid] && STATE.stage4.analysisCards[cid].stepState === "done") return;
+  const baseKey = `psych_${methodKey}`;
+  let cid = targetCardId || baseKey;
+  let runSeq = getStage4RunSeq(cid, STATE.stage4.analysisCards[cid]);
+  if (asNewInstance) {
+    const alloc = allocateStage4CardId(baseKey, true);
+    cid = alloc.cid;
+    runSeq = alloc.runSeq;
+  }
+  const existing = STATE.stage4.analysisCards[cid];
+  if (!forceRerun && !asNewInstance && existing && existing.stepState === "done") return;
+  const prevCustomName = (existing && existing.customName) || "";
+  const createdAt = (existing && existing.createdAt) || Date.now();
   const pSpec = (STATE.stage4.psychSpec && typeof STATE.stage4.psychSpec === "object") ? STATE.stage4.psychSpec : {};
-  STATE.stage4.analysisCards[cid] = { stepState: "running", runMode: "full", result: null, error: "", _ts: Date.now() };
+  const useSpec = (forceRerun && targetCardId && existing && existing._savedSpec)
+    ? existing._savedSpec
+    : { tablePath: pSpec.tablePath || "", itemCols: Array.isArray(pSpec.itemCols) ? [...pSpec.itemCols] : [] };
+
+  STATE.stage4.analysisCards[cid] = {
+    stepState: "running", runMode: "full", result: null, error: "",
+    baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+    _savedSpec: useSpec, _ts: Date.now(),
+  };
   saveState();
   renderStage4();
   try {
@@ -8029,16 +8617,21 @@ async function runSinglePsychCard(methodKey, forceRerun = false) {
       localFolderPath: _normalizeManualPath(STATE.localFolderPath || ""),
       dataPaths: _collectStage3DataPaths(),
       methodKey,
-      variableSpec: {
-        tablePath: pSpec.tablePath || "",
-        itemCols: Array.isArray(pSpec.itemCols) ? pSpec.itemCols : [],
-      },
+      variableSpec: useSpec,
     });
-    STATE.stage4.analysisCards[cid] = { stepState: "done", runMode: "full", result: res, error: "", _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "done", runMode: "full", result: res, error: "",
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
   } catch (e) {
-    STATE.stage4.analysisCards[cid] = { stepState: "error", runMode: "full", result: null, error: e.message, _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "error", runMode: "full", result: null, error: e.message,
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
     toast(`❌ 心理測量 ${methodKey} 失敗：${e.message}`);
@@ -8046,23 +8639,245 @@ async function runSinglePsychCard(methodKey, forceRerun = false) {
 }
 window.runSinglePsychCard = runSinglePsychCard;
 
-async function runSelectedPsychBatch() {
+async function runSelectedPsychBatch(asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行心理測量分析");
-  const validP = new Set(["irr_alpha", "efa_cfa", "irt", "psych_network"]);
+  const validP = new Set(["irr_alpha", "omega_split_half", "test_retest", "efa_cfa", "convergent_discriminant", "criterion_validity", "measurement_invariance", "irt", "psych_network"]);
   const sel = (Array.isArray(STATE.stage4.selectedPsych) ? STATE.stage4.selectedPsych : []).filter(k => validP.has(k));
   if (!sel.length) return toast("⚠️ 請先至少勾選 1 項心理測量分析");
-  const pending = sel.filter(k => !(STATE.stage4.analysisCards?.[`psych_${k}`]?.stepState === "done"));
-  if (!pending.length) {
-    return toast("✅ 所選心理測量項目皆已完成（已完成項目自動跳過；如需重跑請點左側卡片右上角「🔄 重跑」）。");
+  const targets = asNewInstance ? sel : sel.filter(k => countStage4DoneRuns(`psych_${k}`, false) === 0);
+  if (!targets.length) {
+    return toast("✅ 所選心理測量項目皆已完成；若要對相同或不同變數再做一次，請點「➕ 已選項目再做一次（新增卡片）」。");
   }
   return PsychAIGuard.run("s4_psych_batch", async () => {
-    for (const pk of pending) {
-      await runSinglePsychCard(pk, false);
+    for (const pk of targets) {
+      await runSinglePsychCard(pk, false, "", asNewInstance);
     }
-    toast(`✅ 心理測量分析完成（本次執行 ${pending.length} 項，結果已呈現於左側獨立方框）！`);
+    toast(`✅ 心理測量分析完成（本次${asNewInstance ? "新增" : "執行"} ${targets.length} 項，結果已呈現於左側獨立方框）！`);
   });
 }
 window.runSelectedPsychBatch = runSelectedPsychBatch;
+
+class PsychAINlpCard extends PsychAIStatsCard {
+  constructor(methodKey, data = {}, cardIdOverride = "") {
+    super(methodKey, data, cardIdOverride || `nlp_${methodKey}`);
+    const res = data.result || {};
+    this.title = res.title || `📝 自然語言處理：${methodKey}`;
+  }
+  render() {
+    const collapsed = !!this.data.collapsed;
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
+    const savedCsv = this.data?.result?.savedCsvPath || "";
+    const csvBanner = savedCsv
+      ? `<div style="margin-top:6px;padding:5px 8px;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;font-size:11.4px;color:#92400e;word-break:break-all;">💾 已匯出 NLP 特徵／嵌入檔：<code>${this.esc(savedCsv)}</code>（可於重新掃描後直接供統計方法／機器學習使用）</div>`
+      : "";
+    return `
+      <div id="card_${this.esc(this.cardId)}" class="sec-box qc-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #d97706;background:#fffbeb;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:13.6px;font-weight:800;color:#92400e;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            ${this.statusBadge}
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleNlpCard('${this.esc(this.methodKey)}', true, '${this.esc(this.cardId)}')">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ 展開" : "▾ 收合"}</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')">🗑 移除</button>
+          </div>
+        </div>
+        ${collapsed ? "" : `${csvBanner}${this.renderParts()}`}
+      </div>`;
+  }
+}
+window.PsychAINlpCard = PsychAINlpCard;
+
+async function runSingleNlpCard(methodKey, forceRerun = false, targetCardId = "", asNewInstance = false) {
+  if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行自然語言處理分析");
+  if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
+  const baseKey = `nlp_${methodKey}`;
+  let cid = targetCardId || baseKey;
+  let runSeq = getStage4RunSeq(cid, STATE.stage4.analysisCards[cid]);
+  if (asNewInstance) {
+    const alloc = allocateStage4CardId(baseKey, true);
+    cid = alloc.cid;
+    runSeq = alloc.runSeq;
+  }
+  const existing = STATE.stage4.analysisCards[cid];
+  if (!forceRerun && !asNewInstance && existing && existing.stepState === "done") return;
+  const prevCustomName = (existing && existing.customName) || "";
+  const createdAt = (existing && existing.createdAt) || Date.now();
+  const curSpec = (STATE.stage4.nlpSpec && typeof STATE.stage4.nlpSpec === "object") ? STATE.stage4.nlpSpec : {};
+  const curParams = (STATE.stage4.nlpParams && typeof STATE.stage4.nlpParams === "object") ? STATE.stage4.nlpParams : {};
+  const useSpec = (forceRerun && targetCardId && existing && existing._savedSpec)
+    ? existing._savedSpec
+    : { tablePath: curSpec.tablePath || "", textCol: curSpec.textCol || "", targetCol: curSpec.targetCol || "" };
+  const useParams = (forceRerun && targetCardId && existing && existing._savedParams)
+    ? existing._savedParams
+    : JSON.parse(JSON.stringify(curParams));
+
+  STATE.stage4.analysisCards[cid] = {
+    stepState: "running", runMode: "full", result: null, error: "",
+    baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+    _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+  };
+  saveState();
+  renderStage4();
+  try {
+    const res = await apiPost("/api/stage4/nlp/run", {
+      projectId: STATE.projectId,
+      localFolderPath: _normalizeManualPath(STATE.localFolderPath || ""),
+      dataPaths: _collectStage3DataPaths(),
+      methodKey,
+      runMode: "full",
+      variableSpec: useSpec,
+      params: useParams,
+    });
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "done", runMode: "full", result: res, error: "",
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+    };
+    saveState();
+    renderStage4();
+  } catch (e) {
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "error", runMode: "full", result: null, error: e.message,
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+    };
+    saveState();
+    renderStage4();
+    toast(`❌ 自然語言處理 ${methodKey} 失敗：${e.message}`);
+  }
+}
+window.runSingleNlpCard = runSingleNlpCard;
+
+async function runSelectedNlpBatch(asNewInstance = false) {
+  if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行自然語言處理分析");
+  const validN = new Set(["psycholinguistic_lexicon", "bow_ngram", "tfidf_features", "topic_modeling", "word2vec_300d", "fasttext_embed", "rnn_sequence", "lstm_bilstm", "transformer_base_llm"]);
+  const sel = (Array.isArray(STATE.stage4.selectedNlp) ? STATE.stage4.selectedNlp : []).filter(k => validN.has(k));
+  if (!sel.length) return toast("⚠️ 請先至少勾選 1 項自然語言處理技術");
+  const targets = asNewInstance ? sel : sel.filter(k => countStage4DoneRuns(`nlp_${k}`, false) === 0);
+  if (!targets.length) {
+    return toast("✅ 所選 NLP 項目皆已做過；若要對相同或不同文本再做一次，請點「➕ 已選項目再做一次（新增卡片）」。");
+  }
+  return PsychAIGuard.run("s4_nlp_batch", async () => {
+    for (const nk of targets) {
+      await runSingleNlpCard(nk, false, "", asNewInstance);
+    }
+    toast(`✅ 自然語言處理完成（本次${asNewInstance ? "新增" : "執行"} ${targets.length} 項，結果與特徵檔已呈現於左側方框）！`);
+  });
+}
+window.runSelectedNlpBatch = runSelectedNlpBatch;
+
+class PsychAICvCard extends PsychAIStatsCard {
+  constructor(methodKey, data = {}, cardIdOverride = "") {
+    super(methodKey, data, cardIdOverride || `cv_${methodKey}`);
+    const res = data.result || {};
+    this.title = res.title || `👁️ 計算機視覺：${methodKey}`;
+  }
+  render() {
+    const collapsed = !!this.data.collapsed;
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
+    const savedCsv = this.data?.result?.savedCsvPath || "";
+    const csvBanner = savedCsv
+      ? `<div style="margin-top:6px;padding:5px 8px;background:#cffafe;border:1px solid #67e8f9;border-radius:6px;font-size:11.4px;color:#0e7490;word-break:break-all;">💾 已匯出視覺特徵／嵌入檔：<code>${this.esc(savedCsv)}</code>（可於重新掃描後直接供統計方法／機器學習使用）</div>`
+      : "";
+    return `
+      <div id="card_${this.esc(this.cardId)}" class="sec-box core-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #0891b2;background:#ecfeff;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:13.6px;font-weight:800;color:#0e7490;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            ${this.statusBadge}
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleCvCard('${this.esc(this.methodKey)}', true, '${this.esc(this.cardId)}')">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ 展開" : "▾ 收合"}</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')">🗑 移除</button>
+          </div>
+        </div>
+        ${collapsed ? "" : `${csvBanner}${this.renderParts()}`}
+      </div>`;
+  }
+}
+window.PsychAICvCard = PsychAICvCard;
+
+async function runSingleCvCard(methodKey, forceRerun = false, targetCardId = "", asNewInstance = false) {
+  if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行計算機視覺特徵提取");
+  if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
+  const baseKey = `cv_${methodKey}`;
+  let cid = targetCardId || baseKey;
+  let runSeq = getStage4RunSeq(cid, STATE.stage4.analysisCards[cid]);
+  if (asNewInstance) {
+    const alloc = allocateStage4CardId(baseKey, true);
+    cid = alloc.cid;
+    runSeq = alloc.runSeq;
+  }
+  const existing = STATE.stage4.analysisCards[cid];
+  if (!forceRerun && !asNewInstance && existing && existing.stepState === "done") return;
+  const prevCustomName = (existing && existing.customName) || "";
+  const createdAt = (existing && existing.createdAt) || Date.now();
+  const curSpec = (STATE.stage4.cvSpec && typeof STATE.stage4.cvSpec === "object") ? STATE.stage4.cvSpec : {};
+  const curParams = (STATE.stage4.cvParams && typeof STATE.stage4.cvParams === "object") ? STATE.stage4.cvParams : {};
+  const useSpec = (forceRerun && targetCardId && existing && existing._savedSpec)
+    ? existing._savedSpec
+    : { folderPath: curSpec.folderPath || "" };
+  const useParams = (forceRerun && targetCardId && existing && existing._savedParams)
+    ? existing._savedParams
+    : JSON.parse(JSON.stringify(curParams));
+
+  STATE.stage4.analysisCards[cid] = {
+    stepState: "running", runMode: "full", result: null, error: "",
+    baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+    _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+  };
+  saveState();
+  renderStage4();
+  try {
+    const res = await apiPost("/api/stage4/cv/run", {
+      projectId: STATE.projectId,
+      localFolderPath: _normalizeManualPath(STATE.localFolderPath || ""),
+      dataPaths: _collectStage3DataPaths(),
+      methodKey,
+      runMode: "full",
+      variableSpec: useSpec,
+      params: useParams,
+    });
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "done", runMode: "full", result: res, error: "",
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+    };
+    saveState();
+    renderStage4();
+  } catch (e) {
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "error", runMode: "full", result: null, error: e.message,
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedParams: useParams, _ts: Date.now(),
+    };
+    saveState();
+    renderStage4();
+    toast(`❌ 計算機視覺 ${methodKey} 失敗：${e.message}`);
+  }
+}
+window.runSingleCvCard = runSingleCvCard;
+
+async function runSelectedCvBatch(asNewInstance = false) {
+  if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行計算機視覺特徵提取");
+  const validC = new Set(["color_histogram", "edge_contour", "hog_descriptor", "lbp_glcm_texture", "orb_bovw", "cnn_backbone", "vit_patch_embed"]);
+  const sel = (Array.isArray(STATE.stage4.selectedCv) ? STATE.stage4.selectedCv : []).filter(k => validC.has(k));
+  if (!sel.length) return toast("⚠️ 請先至少勾選 1 項計算機視覺特徵技術");
+  const targets = asNewInstance ? sel : sel.filter(k => countStage4DoneRuns(`cv_${k}`, false) === 0);
+  if (!targets.length) {
+    return toast("✅ 所選計算機視覺項目皆已做過；若要對相同或不同影像資料夾再做一次，請點「➕ 已選項目再做一次（新增卡片）」。");
+  }
+  return PsychAIGuard.run("s4_cv_batch", async () => {
+    for (const ck of targets) {
+      await runSingleCvCard(ck, false, "", asNewInstance);
+    }
+    toast(`✅ 計算機視覺特徵提取完成（本次${asNewInstance ? "新增" : "執行"} ${targets.length} 項，結果與特徵 CSV 已呈現於左側方框）！`);
+  });
+}
+window.runSelectedCvBatch = runSelectedCvBatch;
 
 class PsychAIMlVariableMapper extends PsychAIComponent {
   constructor(props = {}) {
@@ -8379,21 +9194,23 @@ function applyMlDualContinuousQuadrant() {
 window.applyMlDualContinuousQuadrant = applyMlDualContinuousQuadrant;
 
 class PsychAIMlCard extends PsychAIStatsCard {
-  constructor(methodKey, data = {}) {
-    super(methodKey, data);
-    this.cardId = `ml_${methodKey}`;
+  constructor(methodKey, data = {}, cardIdOverride = "") {
+    super(methodKey, data, cardIdOverride || `ml_${methodKey}`);
     const res = data.result || {};
     this.title = res.title || `🤖 機器學習：${methodKey}`;
   }
   render() {
     const collapsed = !!this.data.collapsed;
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
     return `
       <div id="card_${this.esc(this.cardId)}" class="sec-box core-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #4f46e5;background:#eef2ff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.6px;font-weight:800;color:#312e81;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(this.title)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-size:13.6px;font-weight:800;color:#312e81;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${this.statusBadge}
-            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleMlCard('${this.esc(this.methodKey)}', true, 'full')">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleMlCard('${this.esc(this.methodKey)}', true, 'full', '${this.esc(this.cardId)}')">🔄 重跑</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ 展開" : "▾ 收合"}</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')">🗑 移除</button>
           </div>
@@ -8404,15 +9221,38 @@ class PsychAIMlCard extends PsychAIStatsCard {
 }
 window.PsychAIMlCard = PsychAIMlCard;
 
-async function runSingleMlCard(methodKey, forceRerun = false, runMode = "full") {
+async function runSingleMlCard(methodKey, forceRerun = false, runMode = "full", targetCardId = "", asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行機器學習訓練");
   if (!STATE.stage4.statsVarMeta) await inspectStatsVariablesFromStage12(false);
   _ensureMlSpecInit();
   if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
-  const cid = `ml_${methodKey}`;
+  const baseKey = `ml_${methodKey}`;
+  let cid = targetCardId || baseKey;
+  let runSeq = getStage4RunSeq(cid, STATE.stage4.analysisCards[cid]);
+  if (asNewInstance) {
+    const alloc = allocateStage4CardId(baseKey, true);
+    cid = alloc.cid;
+    runSeq = alloc.runSeq;
+  }
   const existing = STATE.stage4.analysisCards[cid];
-  if (!forceRerun && existing && existing.stepState === "done" && (runMode === "pilot" || existing.runMode !== "pilot")) return;
-  STATE.stage4.analysisCards[cid] = { stepState: "running", runMode, result: null, error: "", _ts: Date.now() };
+  if (!forceRerun && !asNewInstance && existing && existing.stepState === "done" && (runMode === "pilot" || existing.runMode !== "pilot")) return;
+  const prevCustomName = (existing && existing.customName) || "";
+  const createdAt = (existing && existing.createdAt) || Date.now();
+  const useSpec = (forceRerun && targetCardId && existing && existing._savedSpec)
+    ? existing._savedSpec
+    : JSON.parse(JSON.stringify(STATE.stage4.mlSpec || {}));
+  const useOpts = (forceRerun && targetCardId && existing && existing._savedOpts)
+    ? existing._savedOpts
+    : JSON.parse(JSON.stringify(STATE.stage4.mlOptions || { calibration: true, gridSearch: false }));
+  const useParams = (forceRerun && targetCardId && existing && existing._savedParams)
+    ? existing._savedParams
+    : JSON.parse(JSON.stringify((STATE.stage4.mlParams && STATE.stage4.mlParams[methodKey]) || {}));
+
+  STATE.stage4.analysisCards[cid] = {
+    stepState: "running", runMode, result: null, error: "",
+    baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+    _savedSpec: useSpec, _savedOpts: useOpts, _savedParams: useParams, _ts: Date.now(),
+  };
   saveState();
   renderStage4();
   try {
@@ -8422,15 +9262,23 @@ async function runSingleMlCard(methodKey, forceRerun = false, runMode = "full") 
       dataPaths: _collectStage3DataPaths(),
       methodKey,
       runMode,
-      mlSpec: STATE.stage4.mlSpec,
-      mlOptions: STATE.stage4.mlOptions || { calibration: true, gridSearch: false },
-      params: (STATE.stage4.mlParams && STATE.stage4.mlParams[methodKey]) || {},
+      mlSpec: useSpec,
+      mlOptions: useOpts,
+      params: useParams,
     });
-    STATE.stage4.analysisCards[cid] = { stepState: "done", runMode, result: res, error: "", _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "done", runMode, result: res, error: "",
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedOpts: useOpts, _savedParams: useParams, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
   } catch (e) {
-    STATE.stage4.analysisCards[cid] = { stepState: "error", runMode, result: null, error: e.message, _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "error", runMode, result: null, error: e.message,
+      baseKey, methodKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useSpec, _savedOpts: useOpts, _savedParams: useParams, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
     toast(`❌ 機器學習模型 ${methodKey} 失敗：${e.message}`);
@@ -8438,7 +9286,7 @@ async function runSingleMlCard(methodKey, forceRerun = false, runMode = "full") 
 }
 window.runSingleMlCard = runSingleMlCard;
 
-async function runSelectedMlBatch(runMode = "full") {
+async function runSelectedMlBatch(runMode = "full", asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行機器學習分析");
   const paradigm = STATE.stage4.mlParadigm || "supervised";
   const ctx = _ensureMlSpecInit();
@@ -8472,39 +9320,42 @@ async function runSelectedMlBatch(runMode = "full") {
     return paradigm !== "supervised" || activeMap[k].includes(task);
   });
   if (!sel.length) return toast("⚠️ 請先勾選至少 1 個目前分類下適用的機器學習模型");
-  const pending = sel.filter(k => {
-    const c = STATE.stage4.analysisCards?.[`ml_${k}`];
-    if (!c || c.stepState !== "done") return true;
-    return runMode === "full" && c.runMode === "pilot";
-  });
-  if (!pending.length) {
-    return toast("✅ 所選機器學習模型皆已完成（已完成項目自動跳過；如需重跑請點左側卡片右上角「🔄 重跑」）。");
+  const targets = asNewInstance
+    ? sel
+    : sel.filter(k => {
+        if (runMode === "full") return countStage4DoneRuns(`ml_${k}`, true) === 0;
+        return countStage4DoneRuns(`ml_${k}`, false) === 0;
+      });
+  if (!targets.length) {
+    return toast("✅ 所選機器學習模型皆已完成；若要對相同或不同變數再做一次，請點「➕ 已選項目再做一次（新增卡片）」。");
   }
   return PsychAIGuard.run("s4_ml_batch", async () => {
-    for (const mk of pending) {
-      await runSingleMlCard(mk, false, runMode);
+    for (const mk of targets) {
+      await runSingleMlCard(mk, false, runMode, "", asNewInstance);
     }
-    toast(`✅ 機器學習訓練完成（本次執行 ${pending.length} 項模型，結果已呈現於左側獨立方框）！`);
+    toast(`✅ 機器學習訓練完成（本次${asNewInstance ? "新增" : "執行"} ${targets.length} 項模型，已於左側建立獨立方框）！`);
   });
 }
 window.runSelectedMlBatch = runSelectedMlBatch;
 
 class PsychAILlmCard extends PsychAIStatsCard {
-  constructor(strategyKey, data = {}) {
-    super(strategyKey, data);
-    this.cardId = `llm_${strategyKey}`;
+  constructor(strategyKey, data = {}, cardIdOverride = "") {
+    super(strategyKey, data, cardIdOverride || `llm_${strategyKey}`);
     const res = data.result || {};
     this.title = res.title || `✨ 大模型分析：${strategyKey}`;
   }
   render() {
     const collapsed = !!this.data.collapsed;
+    const dispTitle = getStage4CardDisplayTitle(this.cardId, this.title, this.data);
+    const timeStr = (STATE.stage4 && STATE.stage4.leftSortMode === "time") ? formatStage4CardTime(this.data) : "";
     return `
       <div id="card_${this.esc(this.cardId)}" class="sec-box prag-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #7c3aed;background:#faf5ff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.6px;font-weight:800;color:#5b21b6;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(this.title)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-size:13.6px;font-weight:800;color:#5b21b6;cursor:pointer;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ " : "▾ "}${this.esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${this.esc(timeStr)}</span>` : ""}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${this.statusBadge}
-            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleLlmCard('${this.esc(this.methodKey)}', true, '${this.data.runMode === "pilot" ? "pilot" : "full"}')">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${this.esc(this.cardId)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runSingleLlmCard('${this.esc(this.methodKey)}', true, '${this.data.runMode === "pilot" ? "pilot" : "full"}', '${this.esc(this.cardId)}')">🔄 重跑</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4AnalysisCardCollapse('${this.esc(this.cardId)}')">${collapsed ? "▸ 展開" : "▾ 收合"}</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;" onclick="removeStage4AnalysisCard('${this.esc(this.cardId)}')">🗑 移除</button>
           </div>
@@ -8550,13 +9401,20 @@ class PsychAILlmCard extends PsychAIStatsCard {
 }
 window.PsychAILlmCard = PsychAILlmCard;
 
-async function runSingleLlmCard(strategyKey, forceRerun = false, runMode = "pilot") {
+async function runSingleLlmCard(strategyKey, forceRerun = false, runMode = "pilot", targetCardId = "", asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行大模型分析");
   if (!STATE.stage4.statsVarMeta) await inspectStatsVariablesFromStage12(false);
   if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
-  const cid = `llm_${strategyKey}`;
+  const baseKey = `llm_${strategyKey}`;
+  let cid = targetCardId || baseKey;
+  let runSeq = getStage4RunSeq(cid, STATE.stage4.analysisCards[cid]);
+  if (asNewInstance) {
+    const alloc = allocateStage4CardId(baseKey, true);
+    cid = alloc.cid;
+    runSeq = alloc.runSeq;
+  }
   const existing = STATE.stage4.analysisCards[cid];
-  if (!forceRerun && existing && existing.stepState === "done" && (runMode === "pilot" || existing.runMode !== "pilot")) return;
+  if (!forceRerun && !asNewInstance && existing && existing.stepState === "done" && (runMode === "pilot" || existing.runMode !== "pilot")) return;
 
   const st = STATE.stage4;
   const enabledModels = (STATE.settings && STATE.settings.models || []).filter(m => m.enabled);
@@ -8569,7 +9427,17 @@ async function runSingleLlmCard(strategyKey, forceRerun = false, runMode = "pilo
     ? st.llmSpec.targetCol
     : (cats.includes("exp_condition") ? "exp_condition" : (cats.includes("moral_elevation_4class") ? "moral_elevation_4class" : (cats[0] || "")));
 
-  STATE.stage4.analysisCards[cid] = { stepState: "running", runMode, result: null, error: "", _ts: Date.now() };
+  const prevCustomName = (existing && existing.customName) || "";
+  const createdAt = (existing && existing.createdAt) || Date.now();
+  const useLlmSpec = (forceRerun && targetCardId && existing && existing._savedSpec)
+    ? existing._savedSpec
+    : { tablePath: tbl ? tbl.path : "", targetCol };
+
+  STATE.stage4.analysisCards[cid] = {
+    stepState: "running", runMode, result: null, error: "",
+    baseKey, methodKey: strategyKey, runSeq, customName: prevCustomName, createdAt,
+    _savedSpec: useLlmSpec, _ts: Date.now(),
+  };
   saveState();
   renderStage4();
   try {
@@ -8583,14 +9451,22 @@ async function runSingleLlmCard(strategyKey, forceRerun = false, runMode = "pilo
       modelId,
       models: STATE.settings.models || [],
       modalities: (Array.isArray(st.llmModalities) && st.llmModalities.length) ? st.llmModalities : ["text", "vision"],
-      llmSpec: { tablePath: tbl ? tbl.path : "", targetCol },
+      llmSpec: useLlmSpec,
       researchContext: { hypotheses: (STATE.stage1 && STATE.stage1.hypotheses) || [] },
     });
-    STATE.stage4.analysisCards[cid] = { stepState: "done", runMode, result: res, error: "", _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "done", runMode, result: res, error: "",
+      baseKey, methodKey: strategyKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useLlmSpec, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
   } catch (e) {
-    STATE.stage4.analysisCards[cid] = { stepState: "error", runMode, result: null, error: e.message, _ts: Date.now() };
+    STATE.stage4.analysisCards[cid] = {
+      stepState: "error", runMode, result: null, error: e.message,
+      baseKey, methodKey: strategyKey, runSeq, customName: prevCustomName, createdAt,
+      _savedSpec: useLlmSpec, _ts: Date.now(),
+    };
     saveState();
     renderStage4();
     toast(`❌ 大模型策略 ${strategyKey} 失敗：${e.message}`);
@@ -8598,23 +9474,24 @@ async function runSingleLlmCard(strategyKey, forceRerun = false, runMode = "pilo
 }
 window.runSingleLlmCard = runSingleLlmCard;
 
-async function runSelectedLlmBatch(runMode = "pilot") {
+async function runSelectedLlmBatch(runMode = "pilot", asNewInstance = false) {
   if (!BACKEND_ONLINE) return toast("⚠️ 需要連線本機後端才能執行大模型分析");
   const sel = Array.isArray(STATE.stage4.selectedLlmStrategies) ? STATE.stage4.selectedLlmStrategies : [];
   if (!sel.length) return toast("⚠️ 請先勾選至少 1 項大模型分析策略");
-  const pending = sel.filter(k => {
-    const c = STATE.stage4.analysisCards?.[`llm_${k}`];
-    if (!c || c.stepState !== "done") return true;
-    return runMode === "full" && c.runMode === "pilot";
-  });
-  if (!pending.length) {
-    return toast("✅ 所選大模型策略皆已完成（已完成項目自動跳過；如需重跑請點左側卡片右上角「🔄 重跑」）。");
+  const targets = asNewInstance
+    ? sel
+    : sel.filter(k => {
+        if (runMode === "full") return countStage4DoneRuns(`llm_${k}`, true) === 0;
+        return countStage4DoneRuns(`llm_${k}`, false) === 0;
+      });
+  if (!targets.length) {
+    return toast("✅ 所選大模型策略皆已完成；若要再做一次，請點「➕ 已選項目再做一次（新增卡片）」。");
   }
   return PsychAIGuard.run("s4_llm_batch", async () => {
-    for (const sk of pending) {
-      await runSingleLlmCard(sk, false, runMode);
+    for (const sk of targets) {
+      await runSingleLlmCard(sk, false, runMode, "", asNewInstance);
     }
-    toast(`✅ 大模型分析完成（本次執行 ${pending.length} 項策略，結果已呈現於左側獨立方框）！`);
+    toast(`✅ 大模型分析完成（本次${asNewInstance ? "新增" : "執行"} ${targets.length} 項策略，結果已呈現於左側獨立方框）！`);
   });
 }
 window.runSelectedLlmBatch = runSelectedLlmBatch;
@@ -8662,6 +9539,97 @@ function toggleStage4AnalysisCardCollapse(cardId) {
   toggleStage4CardCollapse(cardId);
 }
 window.toggleStage4AnalysisCardCollapse = toggleStage4AnalysisCardCollapse;
+
+function getStage4BaseKey(cardId) {
+  return String(cardId || "").replace(/__r\d+$/, "");
+}
+window.getStage4BaseKey = getStage4BaseKey;
+
+function getStage4RunSeq(cardId, card) {
+  if (card && Number(card.runSeq) >= 1) return Number(card.runSeq);
+  const m = String(cardId || "").match(/__r(\d+)$/);
+  return m ? Number(m[1]) : 1;
+}
+window.getStage4RunSeq = getStage4RunSeq;
+
+function allocateStage4CardId(baseKey, asNewInstance = false) {
+  if (!STATE.stage4.analysisCards) STATE.stage4.analysisCards = {};
+  const cards = STATE.stage4.analysisCards;
+  if (!asNewInstance || !cards[baseKey]) {
+    return { cid: baseKey, runSeq: 1 };
+  }
+  let seq = 2;
+  while (cards[`${baseKey}__r${seq}`]) seq += 1;
+  return { cid: `${baseKey}__r${seq}`, runSeq: seq };
+}
+window.allocateStage4CardId = allocateStage4CardId;
+
+function getStage4MethodCardEntries(baseKey) {
+  const cards = (STATE.stage4 && STATE.stage4.analysisCards) || {};
+  return Object.entries(cards)
+    .filter(([cid]) => getStage4BaseKey(cid) === baseKey)
+    .sort((a, b) => getStage4RunSeq(a[0], a[1]) - getStage4RunSeq(b[0], b[1]));
+}
+window.getStage4MethodCardEntries = getStage4MethodCardEntries;
+
+function countStage4DoneRuns(baseKey, requireFull = false) {
+  return getStage4MethodCardEntries(baseKey).filter(([, c]) => {
+    if (!c || c.stepState !== "done") return false;
+    return requireFull ? c.runMode !== "pilot" : true;
+  }).length;
+}
+window.countStage4DoneRuns = countStage4DoneRuns;
+
+function getStage4CardDisplayTitle(cardId, defaultTitle, card) {
+  const custom = card && typeof card.customName === "string" ? card.customName.trim() : "";
+  if (custom) return custom;
+  const seq = getStage4RunSeq(cardId, card);
+  return seq > 1 ? `${defaultTitle} (#${seq})` : defaultTitle;
+}
+window.getStage4CardDisplayTitle = getStage4CardDisplayTitle;
+
+function formatStage4CardTime(card) {
+  const rawTs = (card && (card.createdAt || card._ts || card?.step3?._ts || card?.step1?._ts)) || 0;
+  if (!rawTs) return "";
+  try {
+    const dt = new Date(Number(rawTs));
+    if (Number.isNaN(dt.getTime())) return "";
+    const mm = String(dt.getMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getDate()).padStart(2, "0");
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mi = String(dt.getMinutes()).padStart(2, "0");
+    return `${mm}-${dd} ${hh}:${mi}`;
+  } catch (_) {
+    return "";
+  }
+}
+window.formatStage4CardTime = formatStage4CardTime;
+
+function renameStage4AnalysisCard(cardId) {
+  const card = STATE.stage4 && STATE.stage4.analysisCards && STATE.stage4.analysisCards[cardId];
+  if (!card) return;
+  const fallback = (card.result && card.result.title) || cardId;
+  const cur = getStage4CardDisplayTitle(cardId, fallback, card);
+  const next = prompt("請輸入此分析步驟的自訂名稱（留空則恢復預設名稱）：", cur);
+  if (next === null) return;
+  card.customName = String(next).trim();
+  saveState();
+  renderStage4();
+  toast(card.customName ? `✏️ 已更名為「${card.customName}」` : "↩️ 已恢復預設步驟名稱");
+}
+window.renameStage4AnalysisCard = renameStage4AnalysisCard;
+
+function setStage4LeftSortMode(mode) {
+  if (!STATE.stage4) return;
+  if (mode === "time" && STATE.stage4.leftSortMode === "time") {
+    STATE.stage4.leftSortTimeDesc = !STATE.stage4.leftSortTimeDesc;
+  } else {
+    STATE.stage4.leftSortMode = mode === "time" ? "time" : "toolbox";
+  }
+  saveState();
+  renderStage4();
+}
+window.setStage4LeftSortMode = setStage4LeftSortMode;
 
 function toggleStage4GroupCollapse(groupKey) {
   if (!STATE.stage4.collapsedGroups || typeof STATE.stage4.collapsedGroups !== "object") {
@@ -8938,29 +9906,54 @@ async function initBackendConnection() {
     if (badge) { badge.textContent = "○ 離線預覽模式"; badge.style.color = "#fbbf24"; }
     return;
   }
+  let info = null;
   try {
-    const r = await fetch("/api/health");
-    const info = await r.json();
-    if (info.ok) {
-      BACKEND_ONLINE = true;
-      if (badge) {
-        badge.textContent = `● 後端已連線 (Py ${info.python})`;
-        badge.style.color = "#34d399";
-        badge.style.borderColor = "#059669";
-      }
-      // Load saved project state & models from backend so Desktop App and Browser stay 100% in sync!
+    const r = await fetch(`/api/health?t=${Date.now()}`);
+    info = await r.json();
+  } catch (e) {
+    BACKEND_ONLINE = false;
+    if (badge) { badge.textContent = "○ 後端重連中..."; badge.style.color = "#fbbf24"; }
+    if (!window._BACKEND_RETRY_TIMER) {
+      window._BACKEND_RETRY_TIMER = setTimeout(() => {
+        window._BACKEND_RETRY_TIMER = null;
+        if (!BACKEND_ONLINE) initBackendConnection();
+      }, 4000);
+    }
+    return;
+  }
+  if (!info || !info.ok) {
+    BACKEND_ONLINE = false;
+    if (badge) { badge.textContent = "○ 離線預覽模式"; badge.style.color = "#fbbf24"; }
+    return;
+  }
+  BACKEND_ONLINE = true;
+  if (badge) {
+    badge.textContent = `● 後端已連線 (Py ${info.python})`;
+    badge.style.color = "#34d399";
+    badge.style.borderColor = "#059669";
+  }
+  // Load saved project state & models in an isolated try/catch so a UI/state hiccup never marks backend offline
+  try {
       const stResp = await fetch(`/api/state?project_id=${encodeURIComponent(STATE.projectId)}`);
       const stData = await stResp.json();
       let changed = false;
       if (stData.state && typeof stData.state === "object") {
         const bs = stData.state;
+        const bCards = Object.keys((bs.stage4 && bs.stage4.analysisCards) || {}).length;
+        const lCards = Object.keys((STATE.stage4 && STATE.stage4.analysisCards) || {}).length;
         const bIntro = ((bs.stage1 && bs.stage1.introDraft) || "").length;
         const lIntro = ((STATE.stage1 && STATE.stage1.introDraft) || "").length;
         const bChat = ((bs.stage1 && bs.stage1.chatHistory) || []).length;
         const lChat = ((STATE.stage1 && STATE.stage1.chatHistory) || []).length;
         const bMs = ((bs.stage6 && bs.stage6.manuscriptText) || "").length;
         const lMs = ((STATE.stage6 && STATE.stage6.manuscriptText) || "").length;
-        if (bIntro > lIntro || bChat > lChat || bMs > lMs) {
+        const bUpd = String(bs.updatedAt || "");
+        const lUpd = String(STATE.updatedAt || "");
+        const bHasMore = bCards > lCards || bIntro > lIntro || bChat > lChat || bMs > lMs || (bUpd && bUpd > lUpd)
+          || !!(bs.stage4 && bs.stage4.falsificationReport && !(STATE.stage4 && STATE.stage4.falsificationReport))
+          || !!(bs.stage6 && bs.stage6.paperpush && bs.stage6.paperpush.lastAudit && !(STATE.stage6 && STATE.stage6.paperpush && STATE.stage6.paperpush.lastAudit))
+          || !!(bs.stage6 && bs.stage6.submissionKit && bs.stage6.submissionKit.lastGeneratedAt && !(STATE.stage6 && STATE.stage6.submissionKit && STATE.stage6.submissionKit.lastGeneratedAt));
+        if (bHasMore || (Object.keys(bs).length > 3 && lCards === 0 && lMs === 0)) {
           const curSettings = JSON.parse(JSON.stringify(STATE.settings));
           STATE = bs;
           if (!STATE.settings) STATE.settings = curSettings;
@@ -8985,10 +9978,8 @@ async function initBackendConnection() {
         saveState();
         renderAll();
       }
-    }
-  } catch (e) {
-    BACKEND_ONLINE = false;
-    if (badge) { badge.textContent = "○ 離線預覽模式"; badge.style.color = "#fbbf24"; }
+  } catch (stateErr) {
+    console.warn("[PsychAI] Non-fatal state hydration warning (backend remains online):", stateErr);
   }
 }
 
@@ -9355,6 +10346,7 @@ async function sendS1IntroChat(quickText) {
       message: txt,
       attachments: atts,
       researchProfile: getResearchProfilePayload(),
+      usePersonalStyle: typeof isPersonalWritingStyleEnabled === "function" && isPersonalWritingStyleEnabled(),
     });
     ctrl.finish(true, `完成討論回覆（${res.reply.length} 字）`);
     aiMsg.text = res.reply;
@@ -9505,6 +10497,7 @@ async function applyIntroChatToDraft() {
       currentIntro: STATE.stage1.introDraft,
       revisionFeedback: extraFb,
       researchProfile: getResearchProfilePayload(),
+      usePersonalStyle: typeof isPersonalWritingStyleEnabled === "function" && isPersonalWritingStyleEnabled(),
     });
     const info = recordIntroVersion(res.introDraft, res.hypotheses, "依討論修訂", res.model);
     const deltaStr = info.prevVersion ? `（較 v${info.prevVersion} ${info.delta >= 0 ? "+" : ""}${info.delta} 字）` : "";
@@ -9555,6 +10548,7 @@ regenerateIntroFromChat = async function () {
       userGoal: STATE.stage1.userGoal,
       history: STATE.stage1.chatHistory,
       researchProfile: getResearchProfilePayload(),
+      usePersonalStyle: typeof isPersonalWritingStyleEnabled === "function" && isPersonalWritingStyleEnabled(),
     });
     const info = recordIntroVersion(res.introDraft, res.hypotheses, "依 Brainstorming 生成", res.model);
     ctrl.finish(true, `生成完成 v${info.version}（${info.chars} 字，鎖定 ${res.hypotheses?.length || 0} 條假設）`);
@@ -10479,7 +11473,10 @@ class PsychAIMarkdownRenderer extends PsychAIComponent {
       }
 
       const fmt = PsychAIMarkdownRenderer.formatInline(line);
-      if (/^###\s+/.test(line)) out.push(`<h4 style="margin:10px 0 4px;font-size:14.4px;color:#0f766e;">${fmt.replace(/^###\s+/, "")}</h4>`);
+      if (/^#{6}\s+/.test(line)) out.push(`<h6 style="margin:8px 0 3px;font-size:13.2px;font-weight:700;color:#475569;">${fmt.replace(/^#{6}\s+/, "")}</h6>`);
+      else if (/^#{5}\s+/.test(line)) out.push(`<h5 style="margin:9px 0 3px;font-size:13.6px;font-weight:700;color:#334155;">${fmt.replace(/^#{5}\s+/, "")}</h5>`);
+      else if (/^#{4}\s+/.test(line)) out.push(`<h5 style="margin:10px 0 4px;font-size:14.0px;font-weight:700;color:#334155;">${fmt.replace(/^#{4}\s+/, "")}</h5>`);
+      else if (/^###\s+/.test(line)) out.push(`<h4 style="margin:10px 0 4px;font-size:14.6px;font-weight:700;color:#0f766e;">${fmt.replace(/^###\s+/, "")}</h4>`);
       else if (/^##\s+/.test(line)) out.push(`<h3 style="margin:12px 0 5px;font-size:15.8px;color:#1e3a8a;">${fmt.replace(/^##\s+/, "")}</h3>`);
       else if (/^#\s+/.test(line)) out.push(`<h2 style="margin:14px 0 6px;font-size:18px;color:#0f172a;border-bottom:1.5px solid #e2e8f0;padding-bottom:4px;">${fmt.replace(/^#\s+/, "")}</h2>`);
       else if (/^>\s+/.test(line)) out.push(`<blockquote style="margin:6px 0 9px;padding:6px 12px;border-left:3px solid #94a3b8;background:#f8fafc;color:#334155;line-height:1.7;">${PsychAIMarkdownRenderer.formatInline(line.replace(/^>\s+/, ""))}</blockquote>`);
@@ -10811,11 +11808,15 @@ function renderStage5Merged() {
     <button class="stage-page-tab ${tab === "manuscript" ? "active" : ""}" onclick="STATE.stage6.leftTab='manuscript';saveState();renderStage5Merged();">✍️ 5.2 稿件與對話修稿 <span class="status-pill pill-part" style="font-size:11px;">${chars}字</span></button>
     <button class="stage-page-tab ${tab === "refs" ? "active" : ""}" onclick="STATE.stage6.leftTab='refs';saveState();renderStage5Merged();">📚 5.3 全文參考文獻查核 <span class="status-pill pill-teal" style="font-size:11px;">${refCountAll}篇</span></button>
     <button class="stage-page-tab ${tab === "review" || tab === "reviews" ? "active" : ""}" onclick="STATE.stage6.leftTab='reviews';saveState();renderStage5Merged();">⚖ 5.4 聯審意見紀錄 <span class="status-pill pill-purple" style="font-size:11px;">${s6.reviewRounds.length}輪</span></button>
-    <button class="stage-page-tab ${tab === "paperpush" ? "active" : ""}" onclick="STATE.stage6.leftTab='paperpush';saveState();renderStage5Merged();">🚀 5.5 投稿前體檢與 .sub 打包 <span class="status-pill pill-done" style="font-size:11px;">PaperPush</span></button>
+    <button class="stage-page-tab ${tab === "paperpush" ? "active" : ""}" onclick="STATE.stage6.leftTab='paperpush';saveState();renderStage5Merged();">🚀 5.5 投稿前體檢與 .sub 打包 <span class="status-pill pill-done" style="font-size:11px;">PaperPush</span>${typeof PsychAIHelpBadge !== "undefined" ? PsychAIHelpBadge.render("paperpush_audit", "點擊查看 PaperPush 5.5 簡短說明與完整百科") : ""}</button>
+    <button class="stage-page-tab ${tab === "submission_kit" ? "active" : ""}" onclick="STATE.stage6.leftTab='submission_kit';saveState();renderStage5Merged();">📦 5.6 投稿全套文件與出版社模板 <span class="status-pill pill-purple" style="font-size:11px;">Cover Letter / OSF</span></button>
   `);
 
   if (tab === "paperpush" && typeof window.renderStage5PaperPushTab === "function") {
     return window.renderStage5PaperPushTab(left, right);
+  }
+  if (tab === "submission_kit" && typeof window.renderStage5SubmissionKitTab === "function") {
+    return window.renderStage5SubmissionKitTab(left, right);
   }
 
   if (tab === "journal") {
@@ -10984,6 +11985,7 @@ function renderStage5Merged() {
         <div style="font-size:11.8px;color:#475569;margin-bottom:6px;line-height:1.45;">
           程式鎖定第 1–2 章原文不壓縮，並分次獨立深寫第 3 章結果（綁定 <code>master_results.json</code>＋真圖嵌入）與第 4 章討論（綁定已核驗文獻庫）：
         </div>
+        ${typeof renderWritingStyleToggleBar === "function" ? renderWritingStyleToggleBar("s5_draft") : ""}
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${PsychAIPurpleButton.render({
             label: "🧱 逐章組裝完整全文（1–4章無刪節）",
@@ -11328,6 +12330,7 @@ async function sendS5Chat(quickText) {
       journalContext: getStage5JournalContextString(),
       history: STATE.stage6.writeChatHistory.slice(0, -1),
       message: txt,
+      usePersonalStyle: typeof isPersonalWritingStyleEnabled === "function" && isPersonalWritingStyleEnabled(),
     });
     ctrl.finish(true, `收到 ${res.model} 回覆（${res.reply.length} 字）`);
     aiMsg.text = res.reply;
@@ -11383,6 +12386,7 @@ async function applyS5ChatToManuscript() {
       journalContext: getStage5JournalContextString(),
       history: STATE.stage6.writeChatHistory.slice(0, -1),
       revisionFeedback: extraFb,
+      usePersonalStyle: typeof isPersonalWritingStyleEnabled === "function" && isPersonalWritingStyleEnabled(),
     });
     STATE.stage6.manuscriptText = res.manuscriptText;
     const newChars = res.manuscriptText.replace(/\s+/g, "").length;
@@ -13029,9 +14033,18 @@ try {
 } catch (e) {
   console.error("[PsychAI] Initial renderAll error:", e);
 }
-initBackendConnection().then(() => {
+initBackendConnection().then(async () => {
+  if (window.PsychAIStageRegistry) {
+    const prevId = window.PsychAIStageRegistry.getActiveProfile().profileId;
+    const synced = await window.PsychAIStageRegistry.syncFromBackend();
+    if (synced && synced.profileId !== prevId) {
+      STATE.currentStage = window.PsychAIStageRegistry.ensureValidStage(STATE.currentStage);
+      renderAll();
+    }
+  }
   if (BACKEND_ONLINE) {
-    logClientEvent("session_open", `開啟 PsychAI Scientist（專案：${STATE.projectId}，模式：${STATE.runMode}）`);
+    const appTitle = window.PsychAIStageRegistry ? window.PsychAIStageRegistry.getActiveProfile().appName : "PsychAI Scientist";
+    logClientEvent("session_open", `開啟 ${appTitle}（專案：${STATE.projectId}，模式：${STATE.runMode}）`);
     flushClientLogs();
   }
 });

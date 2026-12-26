@@ -10,52 +10,132 @@
 
 ---
 
-PsychAI Scientist 是一套開源、本機優先、原生支援三語切換（**English / 繁體中文 / 简体中文**）之桌面與網頁端科研工作台，專為心理學、行為科學與計算社會科學研究者打造。
+PsychAI Scientist 是一套開源、本機優先、原生支援三語切換（**English / 繁體中文 / 简体中文**）之桌面與網頁端科研工作台，專為心理學、情感計算、行為科學與計算社會科學研究者打造。
 
-本系統採用**函式庫優先解耦架構（Library-First Architecture）**，將所有確定性多模態特徵萃取、統計檢定、心理計量、機器學習與模態路由大語言模型推論全數委派予獨立開源的 [`psychai`](https://github.com/8n98324n/psychai) Python 工具包執行——從根本上杜絕大語言模型即席寫碼幻覺，同時為不撰寫程式碼的研究者提供低認知負荷的雙欄卡片操作介面。
+本系統採用**函式庫優先解耦架構（Library-First Architecture）**，將所有確定性多模態特徵萃取、統計方法、心理測量、機器學習、自然語言處理與計算機視覺流程全數委派予獨立開源的 [`psychai`](https://github.com/8n98324n/psychai) Python 工具包執行——從根本上杜絕大語言模型即席寫碼幻覺，同時提供免寫程式、低認知負荷的雙欄卡片式操作介面。
 
 ## 核心特色
 
-- **五階段實證流程＋多軌道工作空間**：文獻發想與緒論草稿 → 實驗設計與 OSF 預註冊 → 跨節點數據收集與四平台自動獲取（HuggingFace、Zenodo、OSF、Kaggle）→ 六大工具箱委派 `psychai` 實算 → 數據鏈結成稿與多模型反過度宣稱聯審；同步整合 **PRISMA 系統性綜述**、**BabelDOC 版面保留雙語文獻精讀器**與 **期刊審稿回覆工作台**。
-- **任意階段中途切入與本機資料夾直接綁定**：支援直接自階段 3 或階段 4 建立專案並綁定既有本機實驗資料夾，無須重複複製龐大多模態原始影音。
-- **混合多供應商模型路由與硬性氣隙離線鎖定**：統一調度雲端 API、訂閱制 CLI、本機離線 GPU（Ollama）與遠端 SSH 節點；開啟頂部 **氣隙離線隱私模式** 後，後端將硬性阻斷一切外部連線，保護受倫理審查（IRB）管制之真人受試者數據。
-- **雙軌持久化操作審計日誌**：自動記錄介面互動、後端 API 耗時（ms）與報錯軌跡至 JSONL／Markdown 審計日誌，並遞迴遮罩所有 API Key、密鑰與 Base64 資料。
+- **五階段實證流程＋多軌道工作空間**：
+  - **階段 1**：Brainstorming 發想、緒論與假設撰寫（支援**個人化撰寫風格 Skill**）與文獻 DOI／全文實核。
+  - **階段 2**：實驗設計、檢定力分析、方法章節撰寫與 OSF 預註冊。
+  - **階段 3**：本機資料夾免複製綁定，並內建四大公開平台資料集下載器（**HuggingFace、Zenodo、OSF、Kaggle**）。
+  - **階段 4（8 大分析工具箱＋受控工具箱對話＋OpenScientist 4.3 證偽）**：
+    1. **數據預處理與降維**：缺失值填補、離群值縮尾、標準化、VIF 特徵選擇，以及 **PCA / t-SNE / LDA 2D＋360° 互動 3D 分類空間圖**。
+    2. **統計方法**：ANOVA / LMM、階層迴歸、路徑分析 / SEM、中介與調節、相關／偏相關、無母數檢定、Bootstrap、Holm / FDR。
+    3. **心理測量（9 項完整方法）**：ICC / Cronbach's α、McDonald's ω / 折半信度、再測信度、EFA / CFA、收斂與區別效度（AVE / CR / HTMT）、效標關聯效度、測量恆等性、IRT / Rasch、心理測量網路分析。
+    4. **機器學習**：隨機森林、XGBoost、SVM、MLP、Ridge / Lasso、k-NN、K-Means、階層式分群。
+    5. **自然語言處理（NLP 4 層進階）**：14 大類中英開放心理詞典（POPL-v2）、詞袋與 N-gram、TF-IDF + SVD、主題模型（含**每主題獨立彩色詞雲**）、**3D 標註原始文字互動 Word2Vec**、FastText、RNN / Bi-LSTM、Transformer / 基礎大語言模型表徵。
+    6. **計算機視覺（CV 4 層進階）**：色彩／HSV、Canny / Sobel 邊緣、HOG、LBP / GLCM 紋理、ORB + BoVW、CNN 骨幹、ViT 圖塊嵌入。
+    7. **單模態生理與行為**：MediaPipe 478 點面部表情、**微表情識別（≤500ms 光流應變與起始–峰值–消退偵測）**、語音聲學、眼動追蹤、臉部紅外熱成像、身體姿態、步態、心搏／HRV、皮電 EDA、**腦電 EEG（三頻段頭頂俯視腦地形圖 Topomap ＋ 360° 互動 3D 波形曲面）**。
+    8. **多模態融合**：早期、晚期、混合、跨模態注意力融合（嚴格基於已保存之單模態成果）。
+    - 另提供 **💬 對話操作工具箱（受控白名單模式）** 與 **4.3 OpenScientist 科學證偽與假設證據樹**。
+  - **階段 5**：目標期刊定位、防壓縮分章精寫（支援**個人化撰寫風格 Skill**）、全文文獻查核、多模型聯審、**5.5 PaperPush 投稿前合規體檢**，以及 **5.6 投稿全套文件與 7 大出版社模板**（Elsevier、Springer Nature、APA、SAGE、IEEE、ACM、Wiley/T&F）。
+  - 另內建 **PRISMA 系統性綜述**、**雙語 PDF 精讀器**、**審稿回覆工作台** 與右上角 **⚡ 萬用助手 (檔案/腳本)**。
+- **混合多模型路由與硬性氣隙離線鎖定**：支援雲端 API、訂閱制 CLI、本機離線 GPU（Ollama / vLLM）與遠端 SSH，開啟 **氣隙離線模式** 即硬性阻斷外部連線，保護受 IRB 管制之真人受試者數據。
 
-## 快速啟動
+---
 
-### 方式一：Windows ／ Apple macOS 免安裝一鍵雙擊啟動（最推薦）
+## 安裝說明
 
-**完全無須預先安裝 Python、Anaconda、Git 或輸入任何指令**——所有執行環境皆隔離於本資料夾內的 `.runtime/`，刪除資料夾即可乾淨移除：
+### 方式一：Windows ／ macOS 免安裝一鍵雙擊啟動（最推薦）
 
-1. 在 GitHub 右上角點選 **`Code` → `Download ZIP`** 並解壓縮至任意資料夾。
-2. 依您的作業系統雙擊啟動器：
-   - **Windows 用戶**：直接雙擊 **`Start_PsychAI_RA.bat`**
-   - **Apple macOS 用戶（支援 Apple Silicon 與 Intel）**：直接雙擊 **`Start_PsychAI_RA.command`** *（首次執行若跳出 macOS 未驗證開發者提示，請對檔案按右鍵 → 點選**「打開」**一次即可）*
-3. 首次雙擊將自動下載輕量引擎 `uv`、建立獨立 Python 3.12、安裝預編譯套件（`dlib-bin`、MediaPipe、OpenSMILE、SciPy，若連線較慢會自動切換清華 PyPI 鏡像），並自動補齊 `psychai` 核心庫與模型後彈出瀏覽器進入 **`http://127.0.0.1:8767`**（首次約 1–2 分鐘；**第二次以後僅需約 3 秒**）。
+**完全無須預先安裝 Python、Anaconda 或 Git**——所有執行環境皆隔離於本資料夾的 `.runtime/`（刪除資料夾即可乾淨移除）：
 
-### 方式二：開發者／既有 Python 環境啟動
+1. 在 GitHub 右上角點擊 **`Code` → `Download ZIP`** 並解壓縮至任意資料夾（建議避開含特殊符號之路徑）。
+2. 依作業系統雙擊啟動器：
+   - **Windows 用戶**：雙擊 **`start_psychai_scientist.bat`**（或雙擊 **`PsychAI_Scientist_Desktop.bat`** 以獨立視窗啟動）。
+   - **Apple macOS 用戶（Apple Silicon / Intel）**：雙擊 **`Start_PsychAI_Scientist.command`** *（首次執行若跳出未驗證開發者提示，請對檔案按右鍵 → 點選**「打開」**一次即可）*。
+3. 首次啟動會自動下載輕量引擎 `uv`、建立獨立 Python 3.12 環境、安裝 `requirements-portable.txt`（若直連較慢會自動切換清華 PyPI 鏡像），並自動補齊 `psychai` 核心函式庫與模型後開啟瀏覽器進入 **`http://127.0.0.1:8767`**（首次約 1–2 分鐘；**第二次以後僅需約 3 秒**）。
+
+### 方式二：開發者／既有 Python / Conda 環境安裝（Windows / macOS / Linux / WSL）
+
+需求：**Python 3.10–3.12**：
 
 ```bash
-# 1. 安裝底層核心函式庫 psychai
+# 1. 將兩個倉庫並排 clone 在同一個父資料夾下
+git clone https://github.com/8n98324n/psychai.git
+git clone https://github.com/8n98324n/PsychAI_Scientist.git
+
+# 2. 建立並啟用獨立虛擬環境（Conda 或 venv 皆可）
+conda create -n psychai python=3.12 -y
+conda activate psychai
+
+# 3. 安裝依賴套件與核心函式庫 psychai
+cd PsychAI_Scientist
+pip install -r requirements-portable.txt
 pip install -e ../psychai
 
-# 2. （選填）指定外部個人資料目錄，保持開源倉庫 100% 乾淨
-export PSYCHAI_DATA_DIR="/path/to/your/personal_psychai_data"
+# （中國大陸用戶可使用清華鏡像加速安裝）
+# pip install -r requirements-portable.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+# pip install -e ../psychai -i https://pypi.tuna.tsinghua.edu.cn/simple
 
-# 3. 啟動零第三方框架依賴之本機伺服器
+# 4. （建議）設定外部個人資料目錄，使開源倉庫保持 100% 乾淨無個人資料
+export PSYCHAI_DATA_DIR="/path/to/your/personal_psychai_data"   # Linux / macOS / WSL
+# Windows PowerShell：$env:PSYCHAI_DATA_DIR="D:\MyPsychAIData"
+
+# 5. 啟動本機後端伺服器
 python backend/server.py
-# 以瀏覽器開啟 http://127.0.0.1:8767
 ```
+
+啟動後以 Chrome 或 Edge 開啟 **`http://127.0.0.1:8767`** 即可使用。
+
+### 首次進入後：設定大模型（雲端 API Key 或本機免費 Ollama）
+
+1. 點擊右上角 **`⚙ 設定`** → **`1. 模型連線池`**。
+2. 填入任一雲端 API Key（OpenAI、Gemini、Anthropic、DeepSeek、阿里雲 Qwen、Kimi、智譜 GLM、硅基流動等），或直接連線本機免費 **Ollama**（`http://127.0.0.1:11434/v1`）。
+   - 所有金鑰僅存於本機 `<PSYCHAI_DATA_DIR>/config/secrets.env`，絕不進入程式碼倉庫。
+3. 前往 **`2. 任務角色指派`** 指定文獻、程式分析與論文主筆模型即可開始研究。
+
+---
+
+## 資料集下載與掛載說明
+
+PsychAI Scientist 提供 **三種方式** 快速取得與掛載研究資料（支援免複製原檔直接分析）：
+
+### 方法 1：使用系統內建「四大公開平台資料集下載器」
+
+1. 進入 **`階段 3（資料收集）`** 或右上角 **`⚙ 設定` → `4. 共用資料集總庫`**。
+2. 選擇平台並輸入關鍵字或資料集 ID 一鍵下載：
+   - **HuggingFace Hub**（例：`dair-ai/emotion`、`go_emotions`、`meld`）— 免金鑰即可下載公開資料集（受限資料集可填 `HF_TOKEN`，並支援鏡像站點 `HF_ENDPOINT`）。
+   - **Zenodo**（例：RAVDESS 記錄編號 `1188976`）— 免金鑰直接下載。
+   - **OSF (Open Science Framework)**（例：5 碼專案 ID）— 免金鑰直接下載。
+   - **Kaggle**（例：`ejlok1/cremad`）— 於設定填入 `KAGGLE_USERNAME` 與 `KAGGLE_KEY` 即可下載。
+3. 下載完成後會自動存入 `<PSYCHAI_DATA_DIR>/datasets_downloads/`，可立即在階段 3 掛載分析。
+
+### 方法 2：推薦快速試用之公開基準資料集
+
+| 模態類型 | 推薦公開資料集 | 下載來源 | 常見檔案格式 |
+|---|---|---|---|
+| **面部表情 / 微表情 / 語音** | **RAVDESS**（視聽情緒語音與影片資料庫） | [Zenodo #1188976](https://zenodo.org/records/1188976) | `.mp4`、`.wav` |
+| **多模態視聽情緒** | **CREMA-D**（多模態情緒表演資料集） | [GitHub / Kaggle](https://github.com/CheyneyComputerScience/CREMA-D) | `.flv/.mp4`、`.wav` |
+| **腦電信號 (EEG)** | **UCI EEG Alcoholism / OpenNeuro / MNE 範例** | [UCI ML Repo](https://archive.ics.uci.edu/dataset/121/eeg+database) / `mne.datasets` | `.edf`、`.bdf`、`.mat`、`.csv` |
+| **文本 / NLP 與心理測量** | **GoEmotions / DAIR-AI Emotion** | [HuggingFace `dair-ai/emotion`](https://huggingface.co/datasets/dair-ai/emotion) | `.csv`、`.txt` |
+
+### 方法 3：直接綁定您本機的實驗資料夾（零複製）
+
+1. 將實驗檔案放在任意本機資料夾，例如：
+   ```text
+   My_Experiment_Data/
+   ├── survey_scores.csv          # 量表分數、應變項 DV 與人口學表格
+   ├── transcripts/               # 選填：.txt 逐字稿（或放在 CSV 文字欄位中）
+   ├── videos/                    # 選填：.mp4 / .avi 人臉或姿態影片
+   ├── audio/                     # 選填：.wav / .mp3 語音錄音
+   └── eeg/                       # 選填：.edf / .bdf / .fif / .mat / .csv 腦電檔
+   ```
+2. 在 **`階段 3`**（或 **`📁 專案總管`**）點擊 **綁定本機資料夾** 並選擇 `My_Experiment_Data/`。
+3. 系統將原地讀取檔案（不佔額外硬碟空間），並將所有實算 CSV、300 DPI 圖表與互動 Plotly 圖檔統一輸出至 `My_Experiment_Data/psychai_outputs/`。
+
+---
 
 ## 倉庫結構
 
-- `backend/` — 零第三方框架依賴之本機 HTTP 伺服器（85 項 REST API）、多模型路由、受控 ReAct 研究代理、四平台公開資料集獲取器、BabelDOC 版面萃取器與 `psychai` 橋接層
-- `ui_prototype/` — 完整三語互動前端介面（`i18n/strings.json`、`psychai_i18n.js`、`psychai_app.js`、`psychai_extensions.js`）
-- `config/` — 僅含去個人化 `.example` 範本（不含任何個人密鑰、專案或資料集）
+- `backend/` — 零第三方框架依賴之本機 HTTP 伺服器、多模型路由、受控 ReAct 研究代理、受控工具箱對話調度器、個人化寫作風格 Skill 引擎、四平台公開資料集獲取器與 `psychai` 橋接層
+- `ui_prototype/` — 完整三語互動前端介面（`i18n/strings.json`、`i18n/glossary.json`、`psychai_i18n.js`、`psychai_glossary.js`、`psychai_app.js`、`psychai_extensions.js`）
+- `config/` — 僅含去個人化 `.example` 範本與 `journal_submission_templates.json`（不含任何個人密鑰、專案或資料集）
 - `designer/` — 通用系統工程與學術寫作規範 Skill
-- `desktop/` 與 `*.bat`/`*.vbs` — Windows 桌面啟動器腳本
+- `desktop/` 與 `*.bat`/`*.vbs`/`*.command` — 跨平台啟動器腳本
 - `docs/` — 系統架構與設計文件
-
 
 ## 授權條款與引用方式
 

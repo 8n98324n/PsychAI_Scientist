@@ -65,7 +65,7 @@
 
     left.innerHTML = `
       <div class="card-title">
-        <span>🧪 4.3 證偽檢驗與假設證據樹（OpenScientist 架構）</span>
+        <span>🧪 4.3 證偽檢驗與假設證據樹（OpenScientist 架構）${typeof window.PsychAIHelpBadge !== "undefined" ? window.PsychAIHelpBadge.render("openscientist_falsify", "點擊查看 OpenScientist 簡短說明與完整百科") : ""}</span>
         ${ks ? `<span class="status-pill ${ks.stoppingVerdict === "ready_to_write" ? "pill-done" : "pill-warn"}">${ks.stoppingVerdict === "ready_to_write" ? "✅ 證據充分，可進入撰寫" : "🔍 建議補做證偽檢驗"}</span>` : `<span class="status-pill pill-gray">尚未執行</span>`}
       </div>
 
@@ -275,7 +275,7 @@
 
     left.innerHTML = `
       <div class="card-title">
-        <span>🚀 5.5 投稿前合規體檢與 .sub 打包（整合 PaperPush）</span>
+        <span>🚀 5.5 投稿前合規體檢與 .sub 打包（整合 PaperPush）${typeof window.PsychAIHelpBadge !== "undefined" ? window.PsychAIHelpBadge.render("paperpush_audit", "點擊查看 PaperPush 簡短說明與完整百科") : ""}</span>
         <span class="status-pill ${vc?.paperpush?.installed ? "pill-done" : "pill-gray"}">${vc?.paperpush?.installed ? `PaperPush v${esc(vc.paperpush.version)} · ${vc.totalCount} 期刊/會議` : "內建體檢引擎"}</span>
       </div>
 
@@ -537,6 +537,15 @@
       accent: "#0284c7",
       bg: "#f0f9ff",
     },
+    micro_expression: {
+      cardId: "unimodal_micro_expression",
+      title: "⚡ 微表情識別 · 光流應變與起始–峰值–消退 (Onset–Apex–Offset) 分析（psychai · 1→2→3）",
+      p1Title: "微表情 Onset–Apex–Offset 關鍵幀光流熱圖與 ≤500ms 時序偵測曲線",
+      p2Title: "微表情頻率、持續時間、峰值應變 (Optical Strain) 與左右臉不對稱特徵清單",
+      p3Title: "與主要應變項 (DV) 之單變量統計關聯",
+      accent: "#e11d48",
+      bg: "#fff1f2",
+    },
     thermal: {
       cardId: "unimodal_thermal",
       title: "🌡️ 紅外熱成像 · ROI 臉部溫度梯度分析（psychai · 1→2→3）",
@@ -581,6 +590,15 @@
       p3Title: "與主要應變項 (DV) 之單變量統計關聯",
       accent: "#d97706",
       bg: "#fffbeb",
+    },
+    eeg: {
+      cardId: "unimodal_eeg",
+      title: "🧠 腦電信號 · EEG 腦地形俯視圖、3D 波形曲面與頻譜特徵分析（psychai · 1→2→3）",
+      p1Title: "多通道 EEG 波形、三頻段頭頂俯視腦地形圖 (Topomap) 與互動 3D 波形曲面",
+      p2Title: "5 頻段相對功率、前額 Alpha 不對稱性 (FAA)、Hjorth 複雜度清單",
+      p3Title: "與主要應變項 (DV) 之單變量統計關聯",
+      accent: "#4338ca",
+      bg: "#eef2ff",
     },
   };
 
@@ -648,7 +666,10 @@
           <div style="position:relative;display:inline-block;max-width:100%;cursor:pointer;" title="點擊波形任一處可跳轉播放位置" onclick="seekStage4AudioFromClick(event,'${audioId}','${lineId}','${btnId}','${timeId}',${pLeft},${pRight})">
             <img src="${esc(s1.imageUrl)}&t=${ts}" alt="${esc(meta.p1Title)} — ${esc(s1.sampleFile || "")}" style="display:block;max-width:100%;max-height:310px;border-radius:7px;border:1px solid #e2e8f0;background:#fff;" />
             <div id="${lineId}" style="position:absolute;top:6.5%;bottom:8.5%;left:${pLeft}%;width:2.5px;background:#e11d48;box-shadow:0 0 6px rgba(225,29,72,0.75);pointer-events:none;border-radius:2px;"></div>
-          </div>` : ""}` : (s1.imageUrl ? `<img src="${esc(s1.imageUrl)}&t=${ts}" alt="${esc(meta.p1Title)} — ${esc(s1.sampleFile || "")}" style="max-width:100%;max-height:260px;border-radius:7px;border:1px solid #e2e8f0;background:#fff;" />` : "");
+          </div>` : ""}` : (
+            (s1.imageUrl ? `<img src="${esc(s1.imageUrl)}&t=${ts}" alt="${esc(meta.p1Title)} — ${esc(s1.sampleFile || "")}" style="max-width:100%;max-height:${modality === "eeg" || modality === "micro_expression" ? "440px" : "260px"};border-radius:7px;border:1px solid #e2e8f0;background:#fff;" />` : "")
+            + (s1.surface3dImageUrl ? `<div style="margin-top:8px;"><div style="font-size:11.6px;font-weight:700;color:#4338ca;margin-bottom:4px;">🌊 互動 3D 腦電時空波形曲面（滑鼠拖曳可 360° 旋轉檢視各通道 × 時間起伏與底面熱圖投影）</div><img src="${esc(s1.surface3dImageUrl)}&t=${ts}" alt="3D EEG Surface Waveform — ${esc(s1.sampleFile || "")}" style="max-width:100%;max-height:460px;border-radius:7px;border:1px solid #e2e8f0;background:#fff;" /></div>` : "")
+          );
       p1Body = `
         ${selectorHtml}
         ${mediaHtml}
@@ -701,12 +722,19 @@
     }
 
     const isCollapsed = !!card.collapsed;
+    const dispTitle = typeof window.getStage4CardDisplayTitle === "function"
+      ? window.getStage4CardDisplayTitle(meta.cardId, meta.title, card)
+      : meta.title;
+    const timeStr = (window.STATE && window.STATE.stage4 && window.STATE.stage4.leftSortMode === "time" && typeof window.formatStage4CardTime === "function")
+      ? window.formatStage4CardTime(card)
+      : "";
     return `
       <div id="card_${meta.cardId}" class="sec-box" style="margin-top:10px;padding:11px 13px;border-left:4px solid ${meta.accent};background:${meta.bg};">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.6px;font-weight:800;color:${meta.accent};cursor:pointer;" onclick="toggleStage4CardCollapse('${meta.cardId}')">${isCollapsed ? "▸ " : "▾ "}${esc(meta.title)}</span>
+          <span style="font-size:13.6px;font-weight:800;color:${meta.accent};cursor:pointer;" onclick="toggleStage4CardCollapse('${meta.cardId}')">${isCollapsed ? "▸ " : "▾ "}${esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${esc(timeStr)}</span>` : ""}</span>
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${topBadge}
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${meta.cardId}')" title="自訂此分析步驟名稱">✏️ 命名</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4CardCollapse('${meta.cardId}')">${isCollapsed ? "▸ 展開" : "▾ 收合"}</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runStage4UnimodalPipeline('${modality}', true, '${card.runMode || "pilot"}')">🔄 重跑</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;border-color:#fca5a5;" onclick="removeStage4AnalysisCard('${meta.cardId}')" title="徹底移除此分析卡片並刪除本機產出的特徵檔與圖表">🗑 徹底移除</button>
@@ -836,6 +864,7 @@
       });
     }
     [
+      ["micro_expression", "unimodal_micro_expression", "⚡ 微表情識別 (Micro-Exp)"],
       ["audio", "unimodal_audio", "🎙️ 語音聲學 (Audio)"],
       ["text", "unimodal_text", "📝 文本詞典 (Text)"],
       ["eye_tracking", "unimodal_eye_tracking", "👁️ 眼動追蹤 (Eye Tracking)"],
@@ -844,6 +873,7 @@
       ["gait", "unimodal_gait", "🚶 步態動態 (Gait)"],
       ["cardiac", "unimodal_cardiac", "💓 心搏與 HRV (Cardiac)"],
       ["eda", "unimodal_eda", "⚡ 皮電反應 (EDA/GSR)"],
+      ["eeg", "unimodal_eeg", "🧠 腦電信號 (EEG)"],
       ["physio", "unimodal_physio", "❤️ 生理訊號 (Physio)"],
     ].forEach(([k, cid, lbl]) => {
       if (cards[cid] && cards[cid].stepState === "done") {
@@ -919,14 +949,22 @@
     }
 
     const isCollapsed = !!card.collapsed;
+    const baseTitle = `🧬 多模態融合 · ${stratTitle}`;
+    const dispTitle = typeof window.getStage4CardDisplayTitle === "function"
+      ? window.getStage4CardDisplayTitle(cardKey, baseTitle, card)
+      : baseTitle;
+    const timeStr = (window.STATE && window.STATE.stage4 && window.STATE.stage4.leftSortMode === "time" && typeof window.formatStage4CardTime === "function")
+      ? window.formatStage4CardTime(card)
+      : "";
     return `
       <div id="card_${esc(cardKey)}" class="sec-box prag-bar" style="margin-top:10px;padding:11px 13px;border-left:4px solid #6d28d9;background:#f5f3ff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;${isCollapsed ? "" : "margin-bottom:6px;"}">
-          <span style="font-size:13.8px;font-weight:800;color:#4c1d95;cursor:pointer;" onclick="toggleStage4CardCollapse('${esc(cardKey)}')">${isCollapsed ? "▸ " : "▾ "}🧬 多模態融合 · ${esc(stratTitle)}</span>
+          <span style="font-size:13.8px;font-weight:800;color:#4c1d95;cursor:pointer;" onclick="toggleStage4CardCollapse('${esc(cardKey)}')">${isCollapsed ? "▸ " : "▾ "}${esc(dispTitle)}${timeStr ? ` <span style="font-size:10.6px;font-weight:600;color:#64748b;margin-left:4px;">🕒 ${esc(timeStr)}</span>` : ""}</span>
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             ${badge}
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="renameStage4AnalysisCard('${esc(cardKey)}')" title="自訂此分析步驟名稱">✏️ 命名</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="toggleStage4CardCollapse('${esc(cardKey)}')">${isCollapsed ? "▸ 展開" : "▾ 收合"}</button>
-            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runStage4MultimodalFusion(true, '${esc(stratKey)}')">🔄 重跑</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="runStage4MultimodalFusion(true, '${esc(stratKey)}', false, '${esc(cardKey)}')">🔄 重跑</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;color:#dc2626;border-color:#fca5a5;" onclick="removeStage4AnalysisCard('${esc(cardKey)}')" title="徹底移除此融合結果並刪除本機產出的融合檔案">🗑 徹底移除</button>
           </div>
         </div>
@@ -934,12 +972,19 @@
       </div>`;
   }
 
-  async function runStage4MultimodalFusion(forceRerun = false, strategyOverride = null) {
+  async function runStage4MultimodalFusion(forceRerun = false, strategyOverride = null, asNewInstance = false, targetCardId = "") {
     if (!window.BACKEND_ONLINE) return window.toast("⚠️ 需要連線本機後端才能執行多模態融合實算");
     const st = window.STATE.stage4;
     if (!st.analysisCards) st.analysisCards = {};
     const strat = strategyOverride || st.fusionStrategy || "late";
-    const cardKey = `multimodal_fusion_${strat}`;
+    const baseKey = `multimodal_fusion_${strat}`;
+    let cardKey = targetCardId || baseKey;
+    let runSeq = typeof window.getStage4RunSeq === "function" ? window.getStage4RunSeq(cardKey, st.analysisCards[cardKey]) : 1;
+    if (asNewInstance && typeof window.allocateStage4CardId === "function") {
+      const alloc = window.allocateStage4CardId(baseKey, true);
+      cardKey = alloc.cid;
+      runSeq = alloc.runSeq;
+    }
     const doneSources = getCompletedUnimodalSources();
     const picked = Array.isArray(st.fusionModalities) && st.fusionModalities.length
       ? st.fusionModalities.filter(m => doneSources.some(s => s.key === m))
@@ -951,16 +996,22 @@
     const dvFile = mmSpec.dvFile !== undefined ? mmSpec.dvFile : (st.customDvFile || "");
     const dvColumn = mmSpec.dvColumn !== undefined ? mmSpec.dvColumn : (st.customDvColumn || "");
     const existing = st.analysisCards[cardKey];
-    if (!forceRerun && existing && existing.stepState === "done" && existing.result?.strategy === strat && JSON.stringify(existing.result?.modalities) === JSON.stringify(picked) && (existing._dvFile || "") === dvFile && (existing._dvColumn || "") === dvColumn) {
+    if (!forceRerun && !asNewInstance && existing && existing.stepState === "done" && existing.result?.strategy === strat && JSON.stringify(existing.result?.modalities) === JSON.stringify(picked) && (existing._dvFile || "") === dvFile && (existing._dvColumn || "") === dvColumn) {
       const el = document.getElementById(`card_${cardKey}`);
       if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      return window.toast("✅ 已有相同策略、模態與目標變數的保存融合結果（免重跑；如需更新請點「🔄 重跑」）。");
+      return window.toast("✅ 已有相同策略、模態與目標變數的保存融合結果（如需再做一次，請點「➕ 再做一次（新增獨立卡片）」）。");
     }
 
+    const prevCustomName = (existing && existing.customName) || "";
+    const createdAt = (existing && existing.createdAt) || Date.now();
     const explicitCsvs = {};
     doneSources.forEach(s => { if (s.csvPath) explicitCsvs[s.key] = s.csvPath; });
 
-    st.analysisCards[cardKey] = { stepState: "running", strategy: strat, result: null, error: "", _dvFile: dvFile, _dvColumn: dvColumn, _ts: Date.now() };
+    st.analysisCards[cardKey] = {
+      stepState: "running", strategy: strat, result: null, error: "",
+      baseKey, runSeq, customName: prevCustomName, createdAt,
+      _dvFile: dvFile, _dvColumn: dvColumn, _ts: Date.now(),
+    };
     window.saveState();
     window.renderStage4();
     try {
@@ -974,12 +1025,19 @@
         dvFile: dvFile || undefined,
         dvColumn: dvColumn || undefined,
       });
-      st.analysisCards[cardKey] = { stepState: "done", strategy: strat, result: res, error: "", _dvFile: dvFile, _dvColumn: dvColumn, _ts: Date.now() };
+      st.analysisCards[cardKey] = {
+        stepState: "done", strategy: strat, result: res, error: "",
+        baseKey, runSeq, customName: prevCustomName, createdAt,
+        _dvFile: dvFile, _dvColumn: dvColumn, _ts: Date.now(),
+      };
       window.saveState();
       window.renderStage4();
-      window.toast(`🧬 多模態融合完成（${strat.toUpperCase()}）！${res.metricName} = ${res.fusedScore}（較最佳單模態 ${res.deltaGain >= 0 ? "+" : ""}${res.deltaGain}）`);
+      window.toast(`🧬 多模態融合完成（${strat.toUpperCase()}${runSeq > 1 ? ` #${runSeq}` : ""}）！${res.metricName} = ${res.fusedScore}（較最佳單模態 ${res.deltaGain >= 0 ? "+" : ""}${res.deltaGain}）`);
     } catch (e) {
-      st.analysisCards[cardKey] = { stepState: "error", strategy: strat, result: null, error: e.message, _ts: Date.now() };
+      st.analysisCards[cardKey] = {
+        stepState: "error", strategy: strat, result: null, error: e.message,
+        baseKey, runSeq, customName: prevCustomName, createdAt, _ts: Date.now(),
+      };
       window.saveState();
       window.renderStage4();
       window.toast(`❌ 多模態融合失敗：${e.message}`);
@@ -1504,10 +1562,12 @@
         qs.set("path", p);
         if (u.searchParams.get("projectId")) qs.set("projectId", u.searchParams.get("projectId"));
         if (u.searchParams.get("localFolderPath")) qs.set("localFolderPath", u.searchParams.get("localFolderPath"));
+        qs.set("t", u.searchParams.get("t") || String(Date.now()));
         return `/api/fs/image-meta?${qs.toString()}`;
       }
       if (u.pathname.startsWith("/projects/") && /\.(png|jpg|jpeg|webp)$/i.test(u.pathname)) {
-        return `/api/fs/image-meta?path=${encodeURIComponent(u.pathname)}`;
+        const t = u.searchParams.get("t") || String(Date.now());
+        return `/api/fs/image-meta?path=${encodeURIComponent(u.pathname)}&t=${encodeURIComponent(t)}`;
       }
     } catch (_) {}
     return "";
@@ -1553,8 +1613,46 @@
     bar.appendChild(lbl);
     bar.appendChild(toggleBtn);
 
+    // Normalize any square heatmap (confusion / correlation / inter-rater matrix), including previously cached specs
+    const clonedLayout = Object.assign({}, spec.layout || {});
+    const clonedData = Array.isArray(spec.data) ? spec.data.map((tr) => Object.assign({}, tr)) : [];
+    const isSingleSquareHeatmap = (
+      clonedData.length === 1 &&
+      clonedData[0].type === "heatmap" &&
+      Array.isArray(clonedData[0].z) &&
+      clonedData[0].z.length >= 2 &&
+      Array.isArray(clonedData[0].z[0]) &&
+      clonedData[0].z.length === clonedData[0].z[0].length
+    );
+    if (isSingleSquareHeatmap) {
+      const tr0 = clonedData[0];
+      const nDim = tr0.z.length;
+      const cellPx = Math.max(34, Math.min(56, Math.floor(260 / Math.max(nDim, 2))));
+      const plotSide = Math.max(190, Math.min(320, nDim * cellPx));
+      const maxYLen = Math.max(6, ...(Array.isArray(tr0.y) ? tr0.y.map((v) => String(v || "").length) : [6]));
+      const maxXLen = Math.max(6, ...(Array.isArray(tr0.x) ? tr0.x.map((v) => String(v || "").length) : [6]));
+      const mLeft = Math.max(62, Math.min(145, maxYLen * 7 + 18));
+      const mBottom = Math.max(58, Math.min(115, maxXLen * 5 + 24));
+      const mTop = 56;
+      const mRight = 76;
+      tr0.colorbar = Object.assign({ thickness: 14, len: 0.88, xpad: 8 }, tr0.colorbar || {});
+      clonedLayout.width = plotSide + mLeft + mRight;
+      clonedLayout.height = plotSide + mTop + mBottom;
+      clonedLayout.margin = { l: mLeft, r: mRight, t: mTop, b: mBottom };
+      clonedLayout.xaxis = Object.assign({}, clonedLayout.xaxis || {}, { constrain: "domain" });
+      clonedLayout.yaxis = Object.assign({}, clonedLayout.yaxis || {}, {
+        autorange: "reversed",
+        scaleanchor: "x",
+        scaleratio: 1,
+        constrain: "domain",
+      });
+    }
+
     const plotDiv = document.createElement("div");
-    plotDiv.style.cssText = "width:100%;min-height:320px;";
+    const fixedW = clonedLayout.width ? Number(clonedLayout.width) : 0;
+    plotDiv.style.cssText = fixedW > 0
+      ? `width:${fixedW}px;max-width:100%;margin:0 auto;min-height:240px;`
+      : "width:100%;min-height:300px;";
 
     img.parentElement.insertBefore(wrap, img);
     wrap.appendChild(bar);
@@ -1573,14 +1671,14 @@
       }
     });
 
-    const layout = Object.assign({ autosize: true }, spec.layout || {});
+    const layout = Object.assign({ autosize: !(fixedW > 0) }, clonedLayout);
     const config = {
-      responsive: true,
+      responsive: !(fixedW > 0),
       displaylogo: false,
       modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"],
     };
     try {
-      await Plotly.newPlot(plotDiv, spec.data, layout, config);
+      await Plotly.newPlot(plotDiv, clonedData, layout, config);
     } catch (_) {
       plotDiv.style.display = "none";
       img.style.display = "block";
@@ -1590,7 +1688,7 @@
   function _scanInteractiveFigures() {
     document.querySelectorAll("img").forEach((img) => {
       if (img.getAttribute("data-plotly-checked") === img.src) return;
-      if (img.closest && img.closest(".psychai-lightbox-overlay")) return;
+      if (img.closest && img.closest(".psychai-lightbox-overlay, [onclick*='seekStage4AudioFromClick']")) return;
       const metaUrl = _buildImageMetaUrl(img.src);
       if (!metaUrl) return;
       img.setAttribute("data-plotly-checked", img.src);
@@ -1621,6 +1719,1035 @@
     schedule();
   }
 
+  // ── 7. Stage 5.6 Submission Kit & Updatable Publisher Templates ──
+  window._SUB_TEMPLATES_CACHE = null;
+
+  async function loadSubmissionTemplates(force = false) {
+    if (!force && Array.isArray(window._SUB_TEMPLATES_CACHE) && window._SUB_TEMPLATES_CACHE.length) {
+      return window._SUB_TEMPLATES_CACHE;
+    }
+    try {
+      const r = await fetch(`/api/stage5/submission-templates?t=${Date.now()}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.ok && Array.isArray(d.templates)) {
+          window._SUB_TEMPLATES_CACHE = d.templates;
+          if (typeof window.renderStage5Merged === "function" && window.STATE?.stage6?.leftTab === "submission_kit") {
+            window.renderStage5Merged();
+          }
+          return d.templates;
+        }
+      }
+    } catch (_) {}
+    return window._SUB_TEMPLATES_CACHE || [];
+  }
+
+  function _matchTemplateForJournal(templates, targetJournal) {
+    const jLow = String(targetJournal || "").toLowerCase();
+    if (!jLow || !Array.isArray(templates) || !templates.length) return templates[0] || null;
+    for (const t of templates) {
+      if ((t.journals || []).some((j) => jLow.includes(String(j).toLowerCase()) || String(j).toLowerCase().includes(jLow))) {
+        return t;
+      }
+    }
+    if (/elsevier|human behavior|expert systems|personality and individual/i.test(jLow)) {
+      return templates.find((t) => t.id === "elsevier_em") || templates[0];
+    }
+    if (/springer|nature|behavior research methods|scientific reports/i.test(jLow)) {
+      return templates.find((t) => t.id === "springer_nature") || templates[0];
+    }
+    if (/jpsp|emotion|psychological methods|apa/i.test(jLow)) {
+      return templates.find((t) => t.id === "apa_journals") || templates[0];
+    }
+    if (/ieee/i.test(jLow)) return templates.find((t) => t.id === "ieee_tac") || templates[0];
+    if (/acm|chi|cscw|tochi/i.test(jLow)) return templates.find((t) => t.id === "acm_taps") || templates[0];
+    if (/sage|psychological science/i.test(jLow)) return templates.find((t) => t.id === "sage_scholarone") || templates[0];
+    return templates[0];
+  }
+
+  function _ensureSubmissionKitState(templates) {
+    const s6 = window.STATE.stage6;
+    if (!s6.submissionKit || typeof s6.submissionKit !== "object") {
+      const matched = _matchTemplateForJournal(templates, s6.targetJournal || "");
+      s6.submissionKit = {
+        templateId: matched ? matched.id : "elsevier_em",
+        repoPlatform: "osf_blind",
+        repoUrl: "",
+        outputLang: "en",
+        fields: {},
+        repoFiles: {},
+        lastGeneratedAt: "",
+        lastModel: "",
+        lastExportDir: "",
+        showTplEditor: false,
+      };
+    }
+    return s6.submissionKit;
+  }
+
+  function _countWords(txt) {
+    const s = String(txt || "").trim();
+    if (!s) return 0;
+    return s.split(/\s+/).filter(Boolean).length;
+  }
+
+  async function copySubmissionText(text, label) {
+    try {
+      await navigator.clipboard.writeText(String(text || ""));
+      window.toast(`📋 已複製「${label}」，可直接貼上至期刊投稿系統！`);
+    } catch (_) {
+      window.toast("⚠️ 複製失敗，請手動選取文字複製");
+    }
+  }
+
+  function renderStage5SubmissionKitTab(left, right) {
+    const s6 = window.STATE.stage6;
+    const templates = Array.isArray(window._SUB_TEMPLATES_CACHE) ? window._SUB_TEMPLATES_CACHE : [];
+    if (!templates.length && window.BACKEND_ONLINE) {
+      loadSubmissionTemplates(false);
+    }
+    const kit = _ensureSubmissionKitState(templates);
+    const activeTpl = templates.find((t) => t.id === kit.templateId) || templates[0] || {
+      id: "elsevier_em",
+      publisher: "Elsevier (Editorial Manager)",
+      portal: "Editorial Manager",
+      doubleBlind: true,
+      abstractWordLimit: 250,
+      journals: ["Computers in Human Behavior"],
+      notes: "載入模板中...",
+      fields: [],
+    };
+    const fieldsDef = Array.isArray(activeTpl.fields) ? activeTpl.fields : [];
+    const targetJournal = s6.targetJournal || (activeTpl.journals && activeTpl.journals[0]) || "Target Journal";
+
+    const fieldCardsHtml = fieldsDef.map((f, idx) => {
+      const val = String((kit.fields && kit.fields[f.key]) || "");
+      const wCnt = _countWords(val);
+      let limitBadge = "";
+      if (f.maxWords) {
+        const ok = !val || wCnt <= f.maxWords;
+        limitBadge = `<span class="status-pill ${ok ? "pill-done" : "pill-warn"}" style="font-size:10.5px;">${wCnt} / ${f.maxWords} words</span>`;
+      } else if (f.maxChars) {
+        const ok = !val || val.length <= f.maxChars;
+        limitBadge = `<span class="status-pill ${ok ? "pill-done" : "pill-warn"}" style="font-size:10.5px;">${val.length} / ${f.maxChars} chars</span>`;
+      } else if (f.maxBulletChars && val) {
+        const lines = val.split(/\r?\n/).map((l) => l.replace(/^[\-\*•\d\.\s]+/, "").trim()).filter(Boolean);
+        const maxLine = Math.max(0, ...lines.map((l) => l.length));
+        const ok = maxLine <= f.maxBulletChars;
+        limitBadge = `<span class="status-pill ${ok ? "pill-done" : "pill-warn"}" style="font-size:10.5px;">最長行 ${maxLine} / ${f.maxBulletChars} chars</span>`;
+      }
+      const rows = f.key === "cover_letter" ? 8 : (f.key === "abstract" || f.key === "highlights" ? 5 : 3);
+      return `
+        <div class="sec-box" style="margin-top:8px;padding:10px 12px;background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid ${val ? "#059669" : "#94a3b8"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+            <span style="font-size:12.6px;font-weight:800;color:#0f172a;">${idx + 1}. ${esc(f.label)} ${f.required ? `<span style="color:#dc2626;font-size:10.6px;">*必填</span>` : ""}</span>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              ${limitBadge}
+              <button type="button" class="btn btn-outline btn-sm" style="padding:1px 8px;font-size:11px;" onclick="copyStage5SubmissionField('${esc(f.key)}')">📋 複製此欄</button>
+            </div>
+          </div>
+          ${f.hint ? `<div style="font-size:11.2px;color:#64748b;margin-bottom:4px;">💡 ${esc(f.hint)}</div>` : ""}
+          <textarea class="form-input" rows="${rows}" style="font-size:12px;line-height:1.5;width:100%;font-family:inherit;" oninput="STATE.stage6.submissionKit.fields['${esc(f.key)}']=this.value;saveState();" placeholder="點擊右側「✨ 一鍵生成全套投稿文件」自動填寫，或直接手動編輯...">${esc(val)}</textarea>
+        </div>`;
+    }).join("");
+
+    const repoFiles = kit.repoFiles || {};
+    const repoNames = Object.keys(repoFiles);
+    const repoBoxHtml = repoNames.length ? `
+      <div class="sec-box emo-bar" style="margin-top:12px;border-left:4px solid #0f766e;">
+        <div class="sec-banner" style="color:#0f766e;"><span>📦 開源程式碼與註冊平台準備檔（OSF / GitHub / Zenodo）</span></div>
+        ${repoNames.map((fn) => `
+          <div style="margin-top:8px;background:#fff;border:1px solid #99f6e4;border-radius:7px;padding:8px 10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+              <b style="font-size:12px;color:#115e59;">📄 ${esc(fn)}</b>
+              <button type="button" class="btn btn-outline btn-sm" style="padding:1px 8px;font-size:11px;" onclick="copyStage5SubmissionRepoFile('${esc(fn)}')">📋 複製整份</button>
+            </div>
+            <textarea class="form-input" rows="6" style="font-size:11.4px;font-family:Consolas,monospace;width:100%;" oninput="STATE.stage6.submissionKit.repoFiles['${esc(fn)}']=this.value;saveState();">${esc(repoFiles[fn] || "")}</textarea>
+          </div>`).join("")}
+      </div>` : "";
+
+    left.innerHTML = `
+      <div class="card-title">
+        <span>📦 5.6 投稿全套文件與出版社填報總表</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="status-pill pill-purple">${esc(activeTpl.publisher)} · ${fieldsDef.length} 欄</span>
+          <button type="button" class="btn btn-teal btn-sm" style="padding:2px 9px;font-size:11.4px;" onclick="copyAllStage5SubmissionFields()">📋 一鍵複製全部欄位</button>
+        </div>
+      </div>
+
+      ${kit.lastGeneratedAt ? `<div style="font-size:11.6px;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:7px;padding:6px 10px;margin-bottom:6px;">✅ 已生成整套投稿欄位（${esc(kit.lastGeneratedAt)} · 模型：${esc(kit.lastModel || "Template")}）${kit.lastExportDir ? ` ｜ 💾 已匯出至：<code>${esc(kit.lastExportDir)}</code>` : ""}</div>` : `<div class="q-help" style="margin-bottom:6px;">👉 請在右側選擇目標出版社／期刊模板與開源註冊平台，點 <b>「✨ 依稿件一鍵生成全套投稿文件」</b>，系統會把 Cover Letter、Highlights、CRediT、AI 聲明、倫理／利益衝突與 OSF/GitHub README 一次準備好，每欄都可一鍵複製貼上到投稿系統。</div>`}
+
+      ${fieldCardsHtml}
+      ${repoBoxHtml}`;
+
+    const tplEditorHtml = kit.showTplEditor ? `
+      <div style="margin-top:8px;padding:9px 10px;background:#fff;border:1px solid #c7d2fe;border-radius:8px;">
+        <div style="font-size:12px;font-weight:800;color:#3730a3;margin-bottom:5px;">🛠️ 新增／更新期刊出版社模板（即時存檔於本機設定）</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+          <div>
+            <label style="font-size:11px;font-weight:700;color:#475569;">模板 ID（更新既有或填新 ID）</label>
+            <input id="subTplIdInput" class="form-input" style="font-size:11.5px;padding:4px 6px;" value="${esc(activeTpl.id)}" />
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:700;color:#475569;">出版社 / 期刊系統名稱</label>
+            <input id="subTplPubInput" class="form-input" style="font-size:11.5px;padding:4px 6px;" value="${esc(activeTpl.publisher)}" />
+          </div>
+        </div>
+        <div style="margin-bottom:6px;">
+          <label style="font-size:11px;font-weight:700;color:#475569;">適用期刊清單（逗號分隔）</label>
+          <input id="subTplJournalsInput" class="form-input" style="font-size:11.5px;padding:4px 6px;" value="${esc((activeTpl.journals || []).join(", "))}" />
+        </div>
+        <div style="margin-bottom:6px;">
+          <label style="font-size:11px;font-weight:700;color:#475569;">模板備註／格式規則</label>
+          <input id="subTplNotesInput" class="form-input" style="font-size:11.5px;padding:4px 6px;" value="${esc(activeTpl.notes || "")}" />
+        </div>
+        <div style="margin-bottom:6px;">
+          <label style="font-size:11px;font-weight:700;color:#475569;">必填欄位定義 JSON（可自由增刪欄位與字數上限）</label>
+          <textarea id="subTplFieldsJson" class="form-input" rows="7" style="font-size:11px;font-family:Consolas,monospace;width:100%;">${esc(JSON.stringify(activeTpl.fields || [], null, 2))}</textarea>
+        </div>
+        <div style="display:flex;gap:6px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="STATE.stage6.submissionKit.showTplEditor=false;renderStage5Merged();">取消</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveStage5CustomSubmissionTemplate()">💾 儲存並更新模板庫</button>
+        </div>
+      </div>` : "";
+
+    right.innerHTML = `
+      <div class="card-title">
+        <span>⚙️ 5.6 出版社模板與一鍵打包控制台</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="loadSubmissionTemplates(true).then(()=>window.toast('🔄 已重新載入最新期刊模板庫'))">🔄 更新模板庫</button>
+      </div>
+
+      <div class="sec-box core-bar" style="border-left:4px solid #4f46e5;background:#eef2ff;">
+        <div class="sec-banner" style="color:#3730a3;"><span>1️⃣ 選擇出版社／固定格式期刊模板</span><span class="status-pill pill-done" style="font-size:10.5px;">共 ${templates.length} 套模板</span></div>
+        <select class="form-input" style="font-size:12.2px;margin-bottom:6px;" onchange="STATE.stage6.submissionKit.templateId=this.value;saveState();renderStage5Merged();">
+          ${templates.map((t) => `<option value="${esc(t.id)}" ${t.id === activeTpl.id ? "selected" : ""}>${esc(t.publisher)}${t.source === "custom" ? " ★自訂" : ""} (${(t.fields || []).length} 欄)</option>`).join("")}
+        </select>
+        <div style="font-size:11.6px;color:#334155;background:#fff;border:1px solid #c7d2fe;border-radius:7px;padding:7px 9px;line-height:1.55;">
+          <div><b>投稿入口：</b>${esc(activeTpl.portal || "-")} ｜ <b>雙盲審稿：</b>${activeTpl.doubleBlind ? "✅ 是（需匿名）" : "單盲／開放"} ｜ <b>摘要上限：</b>${activeTpl.abstractWordLimit || 250} 字</div>
+          <div style="margin-top:3px;"><b>常見適用期刊：</b>${esc((activeTpl.journals || []).join("、"))}</div>
+          ${activeTpl.notes ? `<div style="margin-top:3px;color:#475569;">📌 ${esc(activeTpl.notes)}</div>` : ""}
+        </div>
+        <div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="STATE.stage6.submissionKit.showTplEditor=!STATE.stage6.submissionKit.showTplEditor;renderStage5Merged();">✏️ 編輯／新增期刊模板</button>
+        </div>
+        ${tplEditorHtml}
+      </div>
+
+      <div class="sec-box emo-bar" style="border-left:4px solid #0f766e;background:#f0fdfa;">
+        <div class="sec-banner" style="color:#0f766e;"><span>2️⃣ 程式碼與資料註冊平台設定（OSF / GitHub / Zenodo）</span></div>
+        <div style="display:grid;gap:6px;">
+          <div>
+            <label style="font-size:11.2px;font-weight:700;color:#0f766e;">選擇公開／匿名註冊平台</label>
+            <select class="form-input" style="font-size:11.8px;padding:4px 6px;" onchange="STATE.stage6.submissionKit.repoPlatform=this.value;saveState();">
+              <option value="osf_blind" ${kit.repoPlatform === "osf_blind" ? "selected" : ""}>🔒 OSF (Open Science Framework · 雙盲匿名審稿連結)</option>
+              <option value="github_zenodo" ${kit.repoPlatform === "github_zenodo" ? "selected" : ""}>🐙 GitHub + Zenodo 永久 DOI 封存</option>
+              <option value="osf_github" ${kit.repoPlatform === "osf_github" ? "selected" : ""}>🔗 OSF 預註冊 + GitHub 程式碼倉庫</option>
+              <option value="dataverse" ${kit.repoPlatform === "dataverse" ? "selected" : ""}>🏛️ Harvard Dataverse 開放資料倉儲</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11.2px;font-weight:700;color:#0f766e;">倉庫 / 匿名連結網址（選填，留空自動放標準佔位符）</label>
+            <input class="form-input" style="font-size:11.6px;padding:4px 6px;" value="${esc(kit.repoUrl || "")}" placeholder="https://osf.io/xxxxx/?view_only=..." oninput="STATE.stage6.submissionKit.repoUrl=this.value;saveState();" />
+          </div>
+          <div>
+            <label style="font-size:11.2px;font-weight:700;color:#0f766e;">投稿文件輸出語言</label>
+            <select class="form-input" style="font-size:11.8px;padding:4px 6px;" onchange="STATE.stage6.submissionKit.outputLang=this.value;saveState();">
+              <option value="en" ${kit.outputLang === "en" ? "selected" : ""}>🌐 Academic English（國際期刊預設）</option>
+              <option value="zh-CN" ${kit.outputLang === "zh-CN" ? "selected" : ""}>🇨🇳 简体中文（中文核心期刊）</option>
+              <option value="zh-TW" ${kit.outputLang === "zh-TW" ? "selected" : ""}>🇹🇼 繁體中文（台灣 TSSCI 期刊）</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-box prag-bar" style="border-left:4px solid #7c3aed;background:#faf5ff;">
+        <div class="sec-banner" style="color:#5b21b6;"><span>3️⃣ 一鍵生成與匯出整套投稿資料夾</span></div>
+        <div style="font-size:11.8px;color:#475569;margin-bottom:8px;">
+          目標期刊：<b>${esc(targetJournal)}</b>（自動承接 5.1 目標期刊、5.2 稿件正文與階段 4 分析成果）
+        </div>
+        <div style="display:grid;gap:7px;">
+          <button type="button" class="btn btn-purple" style="width:100%;" onclick="generateStage5SubmissionKit()">✨ 依稿件與模板一鍵生成全套投稿文件（含 Cover Letter 與 OSF README）</button>
+          <button type="button" class="btn btn-teal" style="width:100%;" onclick="exportStage5SubmissionKit()">💾 一鍵匯出整套投稿資料夾（獨立 .txt + README + 總表）</button>
+        </div>
+      </div>`;
+  }
+
+  async function generateStage5SubmissionKit() {
+    if (!window.BACKEND_ONLINE) return window.toast("⚠️ 需要連線本機後端才能生成投稿全套文件");
+    const templates = await loadSubmissionTemplates(false);
+    const kit = _ensureSubmissionKitState(templates);
+    const activeTpl = templates.find((t) => t.id === kit.templateId) || templates[0];
+    if (!activeTpl) return window.toast("⚠️ 尚未載入出版社模板");
+    const s6 = window.STATE.stage6;
+    const targetJournal = s6.targetJournal || (activeTpl.journals && activeTpl.journals[0]) || "Target Journal";
+    const cards = (window.STATE.stage4 && window.STATE.stage4.analysisCards) || {};
+    const stage4Summary = Object.entries(cards)
+      .filter(([, c]) => c && c.stepState === "done")
+      .slice(0, 12)
+      .map(([k, c]) => `- ${c.customName || c.result?.title || k}`)
+      .join("\n");
+
+    window.toast("⏳ 正在依稿件與出版社模板生成全套投稿文件（Cover Letter / 欄位 / OSF README）...");
+    try {
+      const res = await window.apiPost("/api/stage5/submission-kit/generate", {
+        projectId: window.STATE.projectId,
+        projectName: window.STATE.projectName || window.STATE.projectTitle || "Untitled Study",
+        targetJournal,
+        template: activeTpl,
+        repoPlatform: kit.repoPlatform || "osf_blind",
+        repoUrl: kit.repoUrl || "",
+        outputLang: kit.outputLang || "en",
+        manuscriptText: s6.manuscriptText || "",
+        hypotheses: (window.STATE.stage1 && window.STATE.stage1.hypotheses) || [],
+        stage4Summary,
+        models: (window.STATE.settings && window.STATE.settings.models) || [],
+      });
+      if (res && res.ok) {
+        kit.fields = Object.assign({}, kit.fields || {}, res.fields || {});
+        kit.repoFiles = res.repoFiles || {};
+        kit.lastGeneratedAt = res.generatedAt || "";
+        kit.lastModel = res.model || "";
+        window.saveState();
+        window.renderStage5Merged();
+        window.toast(`✅ 已生成 ${Object.keys(res.fields || {}).length} 個投稿系統欄位與開源註冊文件！`);
+      }
+    } catch (e) {
+      window.toast(`❌ 生成投稿文件失敗：${e.message}`);
+    }
+  }
+
+  async function exportStage5SubmissionKit() {
+    if (!window.BACKEND_ONLINE) return window.toast("⚠️ 需要連線本機後端才能匯出投稿資料夾");
+    const templates = await loadSubmissionTemplates(false);
+    const kit = _ensureSubmissionKitState(templates);
+    const activeTpl = templates.find((t) => t.id === kit.templateId) || templates[0];
+    if (!activeTpl) return;
+    try {
+      const res = await window.apiPost("/api/stage5/submission-kit/export", {
+        projectId: window.STATE.projectId,
+        localFolderPath: typeof window._normalizeManualPath === "function" ? window._normalizeManualPath(window.STATE.localFolderPath || "") : (window.STATE.localFolderPath || ""),
+        templateId: activeTpl.id,
+        targetJournal: window.STATE.stage6.targetJournal || activeTpl.publisher,
+        fields: kit.fields || {},
+        fieldsMeta: activeTpl.fields || [],
+        repoFiles: kit.repoFiles || {},
+      });
+      if (res && res.ok) {
+        kit.lastExportDir = res.exportDir || "";
+        window.saveState();
+        window.renderStage5Merged();
+        window.toast(`💾 已匯出 ${(res.files || []).length} 份投稿文件至：${res.exportDir}`);
+      }
+    } catch (e) {
+      window.toast(`❌ 匯出失敗：${e.message}`);
+    }
+  }
+
+  async function saveStage5CustomSubmissionTemplate() {
+    const id = (document.getElementById("subTplIdInput")?.value || "").trim();
+    const publisher = (document.getElementById("subTplPubInput")?.value || "").trim();
+    const journals = (document.getElementById("subTplJournalsInput")?.value || "").split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
+    const notes = (document.getElementById("subTplNotesInput")?.value || "").trim();
+    let fields;
+    try {
+      fields = JSON.parse(document.getElementById("subTplFieldsJson")?.value || "[]");
+      if (!Array.isArray(fields) || !fields.length) throw new Error("欄位陣列不可為空");
+    } catch (e) {
+      return window.toast(`❌ 欄位 JSON 格式錯誤：${e.message}`);
+    }
+    if (!id || !publisher) return window.toast("⚠️ 請填寫模板 ID 與出版社名稱");
+    try {
+      const res = await window.apiPost("/api/stage5/submission-templates/save", {
+        template: { id, publisher, journals, notes, fields, portal: publisher, doubleBlind: true, abstractWordLimit: 250 },
+      });
+      if (res && res.ok) {
+        window.STATE.stage6.submissionKit.templateId = id;
+        window.STATE.stage6.submissionKit.showTplEditor = false;
+        await loadSubmissionTemplates(true);
+        window.saveState();
+        window.renderStage5Merged();
+        window.toast(`✅ 已儲存／更新模板「${publisher}」至本機模板庫！`);
+      }
+    } catch (e) {
+      window.toast(`❌ 儲存模板失敗：${e.message}`);
+    }
+  }
+
+  window.loadSubmissionTemplates = loadSubmissionTemplates;
+  window.renderStage5SubmissionKitTab = renderStage5SubmissionKitTab;
+  window.generateStage5SubmissionKit = generateStage5SubmissionKit;
+  window.exportStage5SubmissionKit = exportStage5SubmissionKit;
+  window.saveStage5CustomSubmissionTemplate = saveStage5CustomSubmissionTemplate;
+  window.copyStage5SubmissionField = function (key) {
+    const val = window.STATE?.stage6?.submissionKit?.fields?.[key] || "";
+    copySubmissionText(val, key);
+  };
+  window.copyStage5SubmissionRepoFile = function (fname) {
+    const val = window.STATE?.stage6?.submissionKit?.repoFiles?.[fname] || "";
+    copySubmissionText(val, fname);
+  };
+  window.copyAllStage5SubmissionFields = function () {
+    const templates = window._SUB_TEMPLATES_CACHE || [];
+    const kit = window.STATE?.stage6?.submissionKit || {};
+    const tpl = templates.find((t) => t.id === kit.templateId) || templates[0];
+    const lines = [];
+    ((tpl && tpl.fields) || []).forEach((f, i) => {
+      lines.push(`=== ${i + 1}. ${f.label} ===\n${(kit.fields && kit.fields[f.key]) || ""}\n`);
+    });
+    copySubmissionText(lines.join("\n"), "全部投稿系統欄位");
+  };
+
+  window.reloadFreshFromDisk = async function () {
+    try {
+      const pid = (window.STATE && window.STATE.projectId) ? window.STATE.projectId : "";
+      if (pid) {
+        const r = await fetch(`/api/state?project_id=${encodeURIComponent(pid)}&t=${Date.now()}`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.ok && d.state) {
+            const sharedSettings = window.STATE && window.STATE.settings ? window.STATE.settings : d.state.settings;
+            d.state.settings = sharedSettings;
+            window.STATE = d.state;
+            try { localStorage.setItem("psychai_proj_" + pid, JSON.stringify(d.state)); } catch (_) {}
+            if (typeof window.saveState === "function") window.saveState();
+          }
+        }
+      }
+    } catch (_) {}
+    location.reload();
+  };
+
+  /* ======================== PERSONALIZED WRITING STYLE SKILL ======================== */
+
+  window._WRITING_STYLE_CACHE = window._WRITING_STYLE_CACHE || {
+    loaded: false,
+    busyChat: false,
+    busySynth: false,
+    busyUpload: false,
+    profile: {
+      enabled: false,
+      samples: [],
+      chatHistory: [],
+      skillMarkdown: "",
+      skillSummary: "",
+      updatedAt: "",
+    },
+  };
+
+  window.syncWritingStyleProfile = async function (silent = true) {
+    try {
+      const r = await fetch(`/api/writing-style/profile?t=${Date.now()}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.ok && d.profile) {
+          window._WRITING_STYLE_CACHE.profile = d.profile;
+          window._WRITING_STYLE_CACHE.loaded = true;
+          if (!silent && typeof window.renderSettingsModal === "function") {
+            const sm = document.getElementById("settingsModal");
+            if (sm && sm.classList.contains("open")) window.renderSettingsModal();
+          }
+          if (typeof window.renderStage === "function" && window.STATE && (window.STATE.currentStage === 1 || window.STATE.currentStage === 5)) {
+            // Refresh inline status badges without disrupting active inputs
+            document.querySelectorAll(".psychai-ws-status-pill").forEach((el) => {
+              const hasSkill = !!(d.profile.skillMarkdown || "").trim();
+              const nS = (d.profile.samples || []).length;
+              el.className = `status-pill psychai-ws-status-pill ${hasSkill ? "pill-done" : "pill-part"}`;
+              el.textContent = hasSkill ? `✅ 已載入 Skill（${nS} 篇範文）` : `⚠️ 尚未建立 Skill`;
+            });
+          }
+          return d.profile;
+        }
+      }
+    } catch (_) {}
+    return window._WRITING_STYLE_CACHE.profile;
+  };
+
+  window.isPersonalWritingStyleEnabled = function () {
+    return !!(window.STATE && window.STATE.settings && window.STATE.settings.defaults && window.STATE.settings.defaults.usePersonalWritingStyle);
+  };
+
+  window.togglePersonalWritingStyle = function (checked) {
+    if (!window.STATE || !window.STATE.settings) return;
+    if (!window.STATE.settings.defaults) window.STATE.settings.defaults = {};
+    window.STATE.settings.defaults.usePersonalWritingStyle = !!checked;
+    if (typeof window.saveState === "function") window.saveState();
+    const prof = (window._WRITING_STYLE_CACHE && window._WRITING_STYLE_CACHE.profile) || {};
+    const hasSkill = !!(prof.skillMarkdown || "").trim();
+    if (checked && !hasSkill) {
+      if (typeof window.toast === "function") {
+        window.toast("⚠️ 尚未建立個人化寫作風格 Skill！請點擊旁邊「🎨 個人化風格設定」上傳文章並透過大模型引導建立。");
+      }
+    } else if (typeof window.toast === "function") {
+      window.toast(checked ? "✍️ 已啟用「個人化撰寫風格」：撰寫與修稿將嚴格遵循你的個人寫作 Skill！" : "📝 已關閉個人化撰寫風格，改回系統標準學術風格。");
+    }
+    if (typeof window.renderStage === "function") window.renderStage();
+  };
+
+  window.renderWritingStyleToggleBar = function (contextTag) {
+    const enabled = window.isPersonalWritingStyleEnabled();
+    const prof = (window._WRITING_STYLE_CACHE && window._WRITING_STYLE_CACHE.profile) || {};
+    const hasSkill = !!(prof.skillMarkdown || "").trim();
+    const nSamples = Array.isArray(prof.samples) ? prof.samples.length : 0;
+    const chkId = `chkPersonalStyle_${contextTag || "default"}`;
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;margin:7px 0;border-radius:8px;background:${enabled ? "#f5f3ff" : "#f8fafc"};border:1px solid ${enabled ? "#c4b5fd" : "#e2e8f0"};">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label for="${chkId}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.4px;font-weight:700;color:${enabled ? "#5b21b6" : "#334155"};user-select:none;">
+            <input id="${chkId}" type="checkbox" ${enabled ? "checked" : ""} onchange="togglePersonalWritingStyle(this.checked)" style="width:15px;height:15px;accent-color:#6d28d9;cursor:pointer;" />
+            <span>✍️ 使用個人化撰寫風格</span>
+          </label>
+          <span class="status-pill psychai-ws-status-pill ${hasSkill ? "pill-done" : "pill-part"}" style="font-size:11px;">
+            ${hasSkill ? `✅ 已載入 Skill（${nSamples} 篇範文）` : "⚠️ 尚未建立 Skill"}
+          </span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.6px;border-color:#a78bfa;color:#5b21b6;" onclick="openSettingsModal('writing_style')">
+          🎨 個人化設定
+        </button>
+      </div>`;
+  };
+
+  window.renderWritingStyleSettingsTab = function () {
+    const cache = window._WRITING_STYLE_CACHE;
+    if (!cache.loaded) {
+      window.syncWritingStyleProfile(false);
+    }
+    const prof = cache.profile || {};
+    const samples = Array.isArray(prof.samples) ? prof.samples : [];
+    const chat = Array.isArray(prof.chatHistory) ? prof.chatHistory : [];
+    const skillMd = prof.skillMarkdown || "";
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const modelId = (window.STATE?.settings?.roles?.writerMain) || (window.STATE?.settings?.roles?.litMain) || "";
+    const mName = typeof window.getModelName === "function" ? window.getModelName(modelId) : "Writer LLM";
+
+    return `
+      <div class="q-help" style="border-left-color:#7c3aed;margin-bottom:10px;">
+        上傳你過去寫過的論文或代表作，並透過右側 <b>大模型風格訪談視窗</b> 回答幾個問題，系統會將你的寫作習慣提煉成專屬 <b>Personal Writing Style Skill</b>（私密存於本機 <code>config/writing_style/writing_style_skill.md</code>）。
+        日後在 <b>階段 1（緒論撰寫）</b> 或 <b>階段 5（論文撰寫與修稿）</b> 勾選「☑️ 使用個人化撰寫風格」即可自動套用！
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(310px,1fr) minmax(360px,1.15fr);gap:12px;align-items:start;">
+        <!-- LEFT: Sample Upload + Compiled Writing Style Skill -->
+        <div style="display:grid;gap:10px;">
+          <div class="sec-box core-bar" style="padding:10px 12px;">
+            <div class="sec-banner" style="color:#1e40af;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span>📤 1. 上傳個人歷史文章範本（已上傳 ${samples.length} 篇）</span>
+              <button type="button" class="btn btn-primary btn-sm" ${cache.busyUpload ? "disabled" : ""} onclick="document.getElementById('wsSampleFileInput').click()">
+                ${cache.busyUpload ? "⏳ 解析中..." : "➕ 上傳文章 (.pdf/.docx/.md/.txt)"}
+              </button>
+              <input id="wsSampleFileInput" type="file" accept=".pdf,.docx,.md,.txt" multiple style="display:none;" onchange="handleWritingStyleFileUpload(event)" />
+            </div>
+            <div style="font-size:11.6px;color:#64748b;margin:4px 0 8px;">建議上傳 1–3 篇你最滿意的已發表或已完成文章（支援中英文，檔案僅存本機，絕不上傳公開倉庫）。</div>
+            ${samples.length ? `
+              <div style="display:grid;gap:6px;max-height:175px;overflow:auto;">
+                ${samples.map((s) => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font-size:12px;">
+                    <div style="min-width:0;">
+                      <div style="font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📄 ${esc(s.filename)}</div>
+                      <div style="font-size:11px;color:#64748b;">約 ${(s.chars || 0).toLocaleString()} 字元 ｜ 平均句長 ${s.avgSentenceChars || "-"} ｜ ${esc(s.uploadedAt || "")}</div>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626;padding:2px 7px;font-size:11px;" onclick="deleteWritingStyleSample('${esc(s.id)}')">🗑 移除</button>
+                  </div>`).join("")}
+              </div>` : `<div style="padding:12px;text-align:center;border:1.5px dashed #cbd5e1;border-radius:8px;color:#64748b;font-size:12px;">尚未上傳個人歷史文章，點右上角按鈕即可上傳。</div>`}
+          </div>
+
+          <div class="sec-box prag-bar" style="padding:10px 12px;">
+            <div class="sec-banner" style="color:#5b21b6;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span>📜 2. 個人化寫作風格 Skill</span>
+              <button type="button" class="btn btn-purple btn-sm" ${cache.busySynth ? "disabled" : ""} onclick="synthesizePersonalWritingStyleSkill()">
+                ${cache.busySynth ? "⏳ 提煉風格 Skill 中..." : "✨ 依文章與對話提煉 Skill"}
+              </button>
+            </div>
+            <textarea id="wsSkillMarkdownInput" rows="11" style="width:100%;margin-top:6px;font-family:Consolas,monospace;font-size:11.8px;line-height:1.5;" placeholder="點擊上方「✨ 依文章與對話提煉 Skill」後，系統會自動在此生成你的專屬寫作風格 Skill（亦支援手動編輯修訂）...">${esc(skillMd)}</textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <span style="font-size:11.2px;color:#64748b;">${prof.updatedAt ? `最後更新：${esc(prof.updatedAt)}` : "尚未生成 Skill"}</span>
+              <button type="button" class="btn btn-teal btn-sm" onclick="saveManualWritingStyleSkill()">💾 儲存 Skill 手動修訂</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: LLM-Guided Writing Style Interview Chat -->
+        <div class="sec-box" style="padding:10px 12px;border:1.5px solid #c4b5fd;background:#faf5ff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <span style="font-weight:800;color:#5b21b6;font-size:13.2px;">💬 大模型寫作風格訪談視窗</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="status-pill pill-part" style="font-size:11px;">模型：${esc(mName)}</span>
+              <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px;" onclick="resetWritingStyleChat()">🧹 重置訪談</button>
+            </div>
+          </div>
+          <div class="chat-stream" id="wsChatStream" style="height:330px;min-height:260px;max-height:360px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;overflow:auto;">
+            ${chat.map((m) => (typeof window.renderChatMsgHtml === "function"
+              ? window.renderChatMsgHtml(m, "✍️ 風格架構師")
+              : `<div style="margin-bottom:8px;"><b>${m.role === "user" ? "你" : "✍️ 風格架構師"}</b>: ${esc(m.text)}</div>`)).join("")}
+          </div>
+          <div class="chip-row" style="margin-top:7px;">
+            <button type="button" class="chip-btn" onclick="document.getElementById('wsSampleFileInput').click()">📎 上傳我的論文範文</button>
+            <button type="button" class="chip-btn" onclick="sendWritingStyleChat('請幫我分析目前上傳的文章有哪些顯著的寫作風格特色，再問我 2 個關鍵問題來精準化我的風格 Skill。')">🔍 分析已上傳範文</button>
+            <button type="button" class="chip-btn" onclick="sendWritingStyleChat('我喜歡精煉直接、數據驅動的學術語氣，不喜歡空泛套話與過多形容詞，段落間邏輯轉折要清楚。')">⚡ 套用精煉實證風格</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:7px;align-items:flex-end;">
+            <textarea id="wsChatInput" rows="2" style="flex:1;resize:vertical;font-size:12.4px;" placeholder="回覆 AI 的風格訪談問題，或描述你的寫作習慣（Enter 送出 · Shift+Enter 換行）..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendWritingStyleChat();}"></textarea>
+            <button type="button" class="btn btn-primary btn-sm" ${cache.busyChat ? "disabled" : ""} onclick="sendWritingStyleChat()" style="height:38px;white-space:nowrap;">
+              ${cache.busyChat ? "⏳ 回覆中..." : "💬 送出"}
+            </button>
+          </div>
+        </div>
+      </div>`;
+  };
+
+  window.handleWritingStyleFileUpload = async function (ev) {
+    const files = Array.from((ev && ev.target && ev.target.files) || []);
+    if (!files.length) return;
+    if (!window.BACKEND_ONLINE) {
+      if (typeof window.toast === "function") window.toast("⚠️ 需要連線至本機後端才能上傳並解析個人文章");
+      return;
+    }
+    const cache = window._WRITING_STYLE_CACHE;
+    cache.busyUpload = true;
+    if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+    let okCount = 0;
+    try {
+      for (const f of files) {
+        const b64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const s = String(reader.result || "");
+            const idx = s.indexOf("base64,");
+            resolve(idx >= 0 ? s.slice(idx + 7) : s);
+          };
+          reader.onerror = () => reject(new Error("讀取檔案失敗"));
+          reader.readAsDataURL(f);
+        });
+        const res = await window.apiPost("/api/writing-style/upload", {
+          filename: f.name,
+          contentBase64: b64,
+        });
+        if (res && res.profile) {
+          cache.profile = res.profile;
+          cache.loaded = true;
+          okCount += 1;
+        }
+      }
+      if (typeof window.toast === "function") window.toast(`✅ 已上傳並解析 ${okCount} 篇個人文章！`);
+    } catch (e) {
+      if (typeof window.toast === "function") window.toast(`❌ 上傳失敗：${e.message}`);
+    } finally {
+      cache.busyUpload = false;
+      if (ev && ev.target) ev.target.value = "";
+      if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+      const st = document.getElementById("wsChatStream");
+      if (st) st.scrollTop = st.scrollHeight;
+    }
+  };
+
+  window.deleteWritingStyleSample = async function (sampleId) {
+    if (!confirm("確定移除這篇個人範文？")) return;
+    try {
+      const res = await window.apiPost("/api/writing-style/delete-sample", { sampleId });
+      if (res && res.profile) {
+        window._WRITING_STYLE_CACHE.profile = res.profile;
+        if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+        if (typeof window.toast === "function") window.toast("🗑 已移除個人範文");
+      }
+    } catch (e) {
+      if (typeof window.toast === "function") window.toast(`❌ 移除失敗：${e.message}`);
+    }
+  };
+
+  window.sendWritingStyleChat = async function (quickText) {
+    const inp = document.getElementById("wsChatInput");
+    const msg = (typeof quickText === "string" ? quickText : (inp?.value || "")).trim();
+    if (!msg) return;
+    if (!window.BACKEND_ONLINE) {
+      if (typeof window.toast === "function") window.toast("⚠️ 需要連線至本機後端才能與風格架構師對話");
+      return;
+    }
+    if (inp && typeof quickText !== "string") inp.value = "";
+    const cache = window._WRITING_STYLE_CACHE;
+    cache.busyChat = true;
+    if (!Array.isArray(cache.profile.chatHistory)) cache.profile.chatHistory = [];
+    cache.profile.chatHistory.push({ role: "user", text: msg });
+    if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+    const st0 = document.getElementById("wsChatStream");
+    if (st0) st0.scrollTop = st0.scrollHeight;
+
+    try {
+      const modelId = (window.STATE?.settings?.roles?.writerMain) || (window.STATE?.settings?.roles?.litMain) || "";
+      const res = await window.apiPost("/api/writing-style/chat", {
+        modelId,
+        models: window.STATE?.settings?.models || [],
+        message: msg,
+      });
+      if (res && res.profile) {
+        cache.profile = res.profile;
+        cache.loaded = true;
+      }
+    } catch (e) {
+      cache.profile.chatHistory.push({ role: "ai", text: `⚠️ 呼叫失敗：${e.message}` });
+      if (typeof window.toast === "function") window.toast(`❌ 風格訪談呼叫失敗：${e.message}`);
+    } finally {
+      cache.busyChat = false;
+      if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+      const st = document.getElementById("wsChatStream");
+      if (st) st.scrollTop = st.scrollHeight;
+    }
+  };
+
+  window.synthesizePersonalWritingStyleSkill = async function () {
+    if (!window.BACKEND_ONLINE) {
+      if (typeof window.toast === "function") window.toast("⚠️ 需要連線至本機後端才能提煉風格 Skill");
+      return;
+    }
+    const cache = window._WRITING_STYLE_CACHE;
+    cache.busySynth = true;
+    if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+    if (typeof window.toast === "function") window.toast("⏳ 正在閱讀你的範文與訪談紀錄，提煉個人化寫作風格 Skill...");
+    try {
+      const modelId = (window.STATE?.settings?.roles?.writerMain) || (window.STATE?.settings?.roles?.litMain) || "";
+      const res = await window.apiPost("/api/writing-style/synthesize", {
+        modelId,
+        models: window.STATE?.settings?.models || [],
+      });
+      if (res && res.profile) {
+        cache.profile = res.profile;
+        cache.loaded = true;
+        if (window.STATE && window.STATE.settings) {
+          if (!window.STATE.settings.defaults) window.STATE.settings.defaults = {};
+          window.STATE.settings.defaults.usePersonalWritingStyle = true;
+          if (typeof window.saveState === "function") window.saveState();
+        }
+        if (typeof window.toast === "function") window.toast("✅ 個人化寫作風格 Skill 提煉完成並已自動啟用！");
+      }
+    } catch (e) {
+      if (typeof window.toast === "function") window.toast(`❌ 提煉失敗：${e.message}`);
+    } finally {
+      cache.busySynth = false;
+      if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+      if (typeof window.renderStage === "function") window.renderStage();
+      const st = document.getElementById("wsChatStream");
+      if (st) st.scrollTop = st.scrollHeight;
+    }
+  };
+
+  window.saveManualWritingStyleSkill = async function () {
+    const ta = document.getElementById("wsSkillMarkdownInput");
+    const md = ta ? ta.value : "";
+    try {
+      const res = await window.apiPost("/api/writing-style/save-skill", { skillMarkdown: md });
+      if (res && res.profile) {
+        window._WRITING_STYLE_CACHE.profile = res.profile;
+        if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+        if (typeof window.renderStage === "function") window.renderStage();
+        if (typeof window.toast === "function") window.toast("💾 已儲存個人化寫作風格 Skill！");
+      }
+    } catch (e) {
+      if (typeof window.toast === "function") window.toast(`❌ 儲存失敗：${e.message}`);
+    }
+  };
+
+  window.resetWritingStyleChat = async function () {
+    if (!confirm("確定重置右側訪談對話？（已上傳的個人文章與已生成的 Skill 會保留）")) return;
+    try {
+      const res = await window.apiPost("/api/writing-style/reset-chat", {});
+      if (res && res.profile) {
+        window._WRITING_STYLE_CACHE.profile = res.profile;
+        if (typeof window.renderSettingsModal === "function") window.renderSettingsModal();
+        if (typeof window.toast === "function") window.toast("🧹 已重置寫作風格訪談視窗");
+      }
+    } catch (e) {
+      if (typeof window.toast === "function") window.toast(`❌ 重置失敗：${e.message}`);
+    }
+  };
+
+  /* ======================== STAGE 4.1 CONTROLLED TOOLBOX CHAT ======================== */
+
+  window._S4_TOOLBOX_CHAT_BUSY = false;
+  window._S4_TOOLBOX_EXEC_BUSY = false;
+
+  const _TB_CHAT_META = {
+    preprocess: { label: "🧹 數據預處理", endpoint: "/api/stage4/preprocess/run", keyPrefix: "prep_" },
+    stats: { label: "📊 統計方法", endpoint: "/api/stage4/stats/run", keyPrefix: "stats_" },
+    psych: { label: "🧠 心理測量", endpoint: "/api/stage4/psych/run", keyPrefix: "psych_" },
+    ml: { label: "🤖 機器學習", endpoint: "/api/stage4/ml/run", keyPrefix: "ml_" },
+    nlp: { label: "📝 自然語言處理", endpoint: "/api/stage4/nlp/run", keyPrefix: "nlp_" },
+    cv: { label: "👁️ 計算機視覺", endpoint: "/api/stage4/cv/run", keyPrefix: "cv_" },
+    unimodal: { label: "🎯 單模態分析", endpoint: null, keyPrefix: "unimodal_" },
+    multimodal: { label: "🧬 多模態融合", endpoint: null, keyPrefix: "multimodal_" },
+  };
+
+  function _collectMountedTablesForToolboxChat() {
+    const tables = [];
+    const seen = new Set();
+    const s4 = (window.STATE && window.STATE.stage4) || {};
+    const addTbl = (name, rows, cols) => {
+      const n = String(name || "").trim();
+      if (!n || seen.has(n)) return;
+      seen.add(n);
+      tables.push({ name: n, rows: rows || "?", columns: Array.isArray(cols) ? cols.slice(0, 24) : [] });
+    };
+    const cache = window._S4_SCHEMA_CACHE || {};
+    Object.values(cache).forEach((entry) => {
+      if (entry && Array.isArray(entry.tables)) {
+        entry.tables.forEach((t) => addTbl(t.name || t.fileName, t.rows || t.rowCount, t.columns || t.numericCols || []));
+      }
+    });
+    if (Array.isArray(s4.mountedTables)) {
+      s4.mountedTables.forEach((t) => addTbl(t.name || t.fileName, t.rows, t.columns));
+    }
+    const dsList = typeof window.getAllCollectedDatasets === "function" ? window.getAllCollectedDatasets() : [];
+    (dsList || []).forEach((d) => {
+      if (d && (d.name || d.fileName)) addTbl(d.name || d.fileName, d.rows, d.columns || []);
+    });
+    return tables;
+  }
+
+  function _collectCompletedToolboxMethods() {
+    const s4 = (window.STATE && window.STATE.stage4) || {};
+    const out = [];
+    const cards = s4.analysisCards || {};
+    Object.values(cards).forEach((c) => {
+      if (c && c.stepState === "done" && (c.methodKey || c.baseKey)) {
+        out.push(c.methodKey || c.baseKey);
+      }
+    });
+    return Array.from(new Set(out));
+  }
+
+  window.renderStage4ToolboxChatPanel = function () {
+    const s4 = window.STATE.stage4;
+    if (!Array.isArray(s4.toolboxChatHistory) || !s4.toolboxChatHistory.length) {
+      s4.toolboxChatHistory = [
+        {
+          role: "ai",
+          text:
+            "👋 你好！我是 **💬 受控工具箱分析助手**。\n\n"
+            + "你可以直接用自然語言告訴我你想對**本專案已掛載的數據來源**做什麼分析（例如：「幫我做缺失值填補與 PCA 2D/3D 降維」、「做量表信度與 EFA」、「比較隨機森林與 SVM」），"
+            + "我會幫你對應並呼叫系統內建的 **8 大手動數據分析工具箱** 執行，結果會直接呈現於左側「4.1 數據分析成果總覽」。\n\n"
+            + "🔒 **提醒**：此處不開放完全自由的 AI 對話或撰寫工具箱以外的自訂腳本；若需要自由 AI 對話或客製化 Python 分析，請點右上角的 **⚡ 萬用助手 (檔案/腳本)**！",
+        },
+      ];
+    }
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const tables = _collectMountedTablesForToolboxChat();
+    const modelId = (window.STATE?.settings?.roles?.statsCoder) || (window.STATE?.settings?.roles?.litMain) || "";
+    const mName = typeof window.getModelName === "function" ? window.getModelName(modelId) : "LLM";
+
+    return `
+      <div style="padding:9px 11px;margin-bottom:8px;border-radius:9px;background:#fffbeb;border:1.5px solid #fcd34d;font-size:12px;color:#78350f;line-height:1.5;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <span style="font-weight:800;color:#92400e;">🔒 受控工具箱對話模式（僅操作內建手動工具箱與已掛載數據源）</span>
+          <button type="button" class="btn btn-purple btn-sm" style="padding:2px 9px;font-size:11.2px;" onclick="openAgentModal()">⚡ 需要自由 AI 對話？前往右上角「萬用助手」</button>
+        </div>
+        <div>此對話框<strong>不開放自由 AI 對話或工具箱外程式碼執行</strong>，AI 僅能透過白名單調用本系統的 8 大手動分析工具箱（數據預處理、統計方法、心理測量、機器學習、NLP、計算機視覺、單模態、多模態融合）。</div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;font-size:11.6px;color:#475569;">
+        <div>
+          📁 <b>可用數據源：</b>${tables.length ? tables.slice(0, 4).map((t) => `<code style="margin-right:4px;">${esc(t.name)}</code>`).join("") + (tables.length > 4 ? ` 等 ${tables.length} 檔` : "") : "依階段 3 已掛載之數據資料夾自動對應"}
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="status-pill pill-part" style="font-size:10.8px;">調度模型：${esc(mName)}</span>
+          <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px;" onclick="STATE.stage4.toolboxChatHistory=[];saveState();renderStage4();">🧹 清空</button>
+        </div>
+      </div>
+
+      <div class="chat-stream" id="s4ToolboxChatStream" style="max-height:360px;min-height:240px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">
+        ${s4.toolboxChatHistory.map((m, idx) => {
+          const baseBubble = typeof window.renderChatMsgHtml === "function"
+            ? window.renderChatMsgHtml(m, "🧰 工具箱調度助手")
+            : `<div style="margin-bottom:8px;"><b>${m.role === "user" ? "你" : "🧰 工具箱調度助手"}</b>: ${esc(m.text)}</div>`;
+          let extraHtml = "";
+          if (m.role === "ai" && m.outOfScope) {
+            extraHtml += `
+              <div style="margin:4px 0 8px 6px;padding:7px 10px;border-radius:8px;background:#f5f3ff;border:1px solid #c4b5fd;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.8px;color:#5b21b6;">
+                <span>💡 此需求超出內建工具箱範圍，建議切換至右上角自由 Agent 處理：</span>
+                <button type="button" class="btn btn-purple btn-sm" style="padding:3px 9px;font-size:11.4px;" onclick="openAgentModal()">⚡ 開啟萬用助手 (檔案/腳本)</button>
+              </div>`;
+          }
+          if (m.role === "ai" && Array.isArray(m.actions) && m.actions.length) {
+            const doneTag = m.executed ? `<span class="status-pill pill-done" style="font-size:10.8px;">✅ 已呼叫執行</span>` : "";
+            extraHtml += `
+              <div style="margin:5px 0 10px 6px;padding:9px 11px;border-radius:8px;background:#f0fdfa;border:1.5px solid #5eead4;font-size:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <span style="font-weight:800;color:#0f766e;">📋 AI 規劃之手動工具箱執行清單（共 ${m.actions.length} 項）${doneTag}</span>
+                  <button type="button" class="btn btn-teal btn-sm" ${window._S4_TOOLBOX_EXEC_BUSY ? "disabled" : ""} onclick="executeStage4ToolboxChatActions(${idx})">
+                    ${window._S4_TOOLBOX_EXEC_BUSY ? "⏳ 工具箱執行中..." : (m.executed ? "🔄 再次執行這組工具" : `▶️ 立即呼叫工具箱執行（${m.actions.length} 項）`)}
+                  </button>
+                </div>
+                <div style="display:grid;gap:5px;">
+                  ${m.actions.map((a, ai) => {
+                    const meta = _TB_CHAT_META[a.toolbox] || { label: a.toolbox };
+                    const vars = [
+                      a.fileName ? `檔案：${a.fileName}` : "",
+                      a.dvCol ? `DV：${a.dvCol}` : "",
+                      a.groupCol ? `分組：${a.groupCol}` : "",
+                      (a.ivCols && a.ivCols.length) ? `IV：${a.ivCols.slice(0, 4).join(", ")}` : "",
+                    ].filter(Boolean).join(" ｜ ");
+                    return `
+                      <div style="padding:5px 8px;background:#fff;border:1px solid #ccfbf1;border-radius:6px;">
+                        <div style="font-weight:700;color:#0f172a;">${ai + 1}. <span class="status-pill pill-gray" style="font-size:10.6px;">${esc(meta.label)}</span> ${esc(a.label || a.methodKey)}</div>
+                        ${vars ? `<div style="font-size:11.2px;color:#0369a1;margin-top:2px;">🎯 ${esc(vars)}</div>` : ""}
+                        ${a.reason ? `<div style="font-size:11.2px;color:#475569;margin-top:2px;">💡 ${esc(a.reason)}</div>` : ""}
+                      </div>`;
+                  }).join("")}
+                </div>
+              </div>`;
+          }
+          return baseBubble + extraHtml;
+        }).join("")}
+      </div>
+
+      <div class="chip-row" style="margin-top:7px;">
+        <button type="button" class="chip-btn" onclick="sendStage4ToolboxChat('請先幫我做缺失值檢核與填補，接著跑 PCA 2D 與 3D 降維看分類分佈。')">🧹 缺失值填補＋PCA 3D 降維</button>
+        <button type="button" class="chip-btn" onclick="sendStage4ToolboxChat('請幫我做相關分析與階層迴歸，檢驗各變項對主要應變項的預測力。')">📊 相關＋階層迴歸</button>
+        <button type="button" class="chip-btn" onclick="sendStage4ToolboxChat('請檢核量表信度（ICC / Cronbach α 與 McDonald ω）與探索性因素分析 EFA。')">🧠 量表信度＋EFA</button>
+        <button type="button" class="chip-btn" onclick="sendStage4ToolboxChat('請比較隨機森林與 SVM 在目前資料上的預測表現。')">🤖 隨機森林 vs SVM</button>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-top:7px;align-items:flex-end;">
+        <textarea id="s4ToolboxChatInput" rows="2" style="flex:1;resize:vertical;font-size:12.4px;" placeholder="描述你想透過手動工具箱執行的分析（Enter 送出 · Shift+Enter 換行；限內建工具箱與已掛載數據源）..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendStage4ToolboxChat();}"></textarea>
+        <button type="button" class="btn btn-primary btn-sm" ${window._S4_TOOLBOX_CHAT_BUSY ? "disabled" : ""} onclick="sendStage4ToolboxChat()" style="height:38px;white-space:nowrap;">
+          ${window._S4_TOOLBOX_CHAT_BUSY ? "⏳ 規劃中..." : "💬 送出"}
+        </button>
+      </div>`;
+  };
+
+  window.sendStage4ToolboxChat = async function (quickText) {
+    const inp = document.getElementById("s4ToolboxChatInput");
+    const msg = (typeof quickText === "string" ? quickText : (inp?.value || "")).trim();
+    if (!msg) return;
+    if (!window.BACKEND_ONLINE) {
+      if (typeof window.toast === "function") window.toast("⚠️ 需要連線至本機後端才能使用受控工具箱對話");
+      return;
+    }
+    if (inp && typeof quickText !== "string") inp.value = "";
+    const s4 = window.STATE.stage4;
+    if (!Array.isArray(s4.toolboxChatHistory)) s4.toolboxChatHistory = [];
+    s4.toolboxChatHistory.push({ role: "user", text: msg });
+    window._S4_TOOLBOX_CHAT_BUSY = true;
+    if (typeof window.renderStage4 === "function") window.renderStage4();
+
+    try {
+      const modelId = (window.STATE?.settings?.roles?.statsCoder) || (window.STATE?.settings?.roles?.litMain) || (window.STATE?.settings?.roles?.writerMain) || "";
+      const res = await window.apiPost("/api/stage4/toolbox-chat", {
+        projectId: window.STATE.projectId,
+        message: msg,
+        history: s4.toolboxChatHistory.slice(-10),
+        mountedTables: _collectMountedTablesForToolboxChat(),
+        completedMethods: _collectCompletedToolboxMethods(),
+        modelId,
+        models: window.STATE?.settings?.models || [],
+      });
+      s4.toolboxChatHistory.push({
+        role: "ai",
+        text: res.reply || "已規劃工具箱分析步驟。",
+        outOfScope: !!res.outOfScope,
+        actions: Array.isArray(res.actions) ? res.actions : [],
+        executed: false,
+      });
+    } catch (e) {
+      s4.toolboxChatHistory.push({ role: "ai", text: `⚠️ 呼叫失敗：${e.message}` });
+      if (typeof window.toast === "function") window.toast(`❌ 受控工具箱對話失敗：${e.message}`);
+    } finally {
+      window._S4_TOOLBOX_CHAT_BUSY = false;
+      if (typeof window.saveState === "function") window.saveState();
+      if (typeof window.renderStage4 === "function") window.renderStage4();
+    }
+  };
+
+  window.executeStage4ToolboxChatActions = async function (msgIdx) {
+    const s4 = window.STATE.stage4;
+    const msg = (s4.toolboxChatHistory || [])[msgIdx];
+    if (!msg || !Array.isArray(msg.actions) || !msg.actions.length) return;
+    if (!window.BACKEND_ONLINE) {
+      if (typeof window.toast === "function") window.toast("⚠️ 需要連線至本機後端才能執行工具箱分析");
+      return;
+    }
+    window._S4_TOOLBOX_EXEC_BUSY = true;
+    if (typeof window.renderStage4 === "function") window.renderStage4();
+
+    const okLogs = [];
+    const errLogs = [];
+    const dataPaths = typeof window._collectStage3DataPaths === "function" ? window._collectStage3DataPaths() : [];
+    const normLocal = typeof window._normalizeManualPath === "function"
+      ? window._normalizeManualPath(window.STATE.localFolderPath || "")
+      : (window.STATE.localFolderPath || "");
+    if (!s4.analysisCards || typeof s4.analysisCards !== "object") s4.analysisCards = {};
+    try {
+      for (const act of msg.actions) {
+        const meta = _TB_CHAT_META[act.toolbox];
+        if (!meta) continue;
+        try {
+          if (act.toolbox === "unimodal") {
+            if (typeof window.runStage4UnimodalPipeline === "function") {
+              await window.runStage4UnimodalPipeline(act.methodKey);
+              okLogs.push(`✅ [${meta.label}] ${act.label || act.methodKey}`);
+            }
+          } else if (act.toolbox === "multimodal") {
+            if (typeof window.runStage4MultimodalFusion === "function") {
+              await window.runStage4MultimodalFusion(act.methodKey);
+              okLogs.push(`✅ [${meta.label}] ${act.label || act.methodKey}`);
+            }
+          } else if (meta.endpoint) {
+            if (typeof window.toast === "function") window.toast(`⏳ 執行 ${meta.label} · ${act.label || act.methodKey}...`);
+            const vSpec = {};
+            if (act.fileName) vSpec.fileName = act.fileName;
+            if (act.dvCol) vSpec.dvCol = act.dvCol;
+            if (act.groupCol) vSpec.groupCol = act.groupCol;
+            if (Array.isArray(act.ivCols) && act.ivCols.length) vSpec.ivCols = act.ivCols;
+
+            const baseKey = `${meta.keyPrefix}${act.methodKey}`;
+            const existingSame = Object.values(s4.analysisCards).filter((c) => c && (c.baseKey === baseKey || c.methodKey === act.methodKey));
+            const cid = existingSame.length === 0 ? baseKey : `${baseKey}__r${Date.now().toString(36)}`;
+            const runSeq = existingSame.length + 1;
+            const customName = runSeq > 1 ? `${act.label || act.methodKey} (#${runSeq})` : "";
+
+            const res = await window.apiPost(meta.endpoint, {
+              projectId: window.STATE.projectId,
+              localFolderPath: normLocal,
+              dataPaths,
+              methodKey: act.methodKey,
+              runMode: "full",
+              variableSpec: Object.keys(vSpec).length ? vSpec : {},
+              params: {},
+            });
+            if (res && res.ok) {
+              s4.analysisCards[cid] = {
+                stepState: "done",
+                runMode: "full",
+                result: res,
+                error: "",
+                baseKey,
+                methodKey: act.methodKey,
+                runSeq,
+                customName,
+                createdAt: Date.now(),
+                _savedSpec: vSpec,
+                _savedParams: {},
+                _ts: Date.now(),
+              };
+              okLogs.push(`✅ [${meta.label}] ${res.title || act.label || act.methodKey}`);
+            } else {
+              errLogs.push(`⚠️ [${meta.label}] ${act.label || act.methodKey}：${(res && res.error) || "回傳異常"}`);
+            }
+          }
+        } catch (err) {
+          errLogs.push(`❌ [${meta.label}] ${act.label || act.methodKey}：${err.message}`);
+        }
+      }
+      msg.executed = true;
+      s4.toolboxChatHistory.push({
+        role: "ai",
+        text: `📊 **工具箱批次執行完畢**（成功 ${okLogs.length} 項${errLogs.length ? `，失敗 ${errLogs.length} 項` : ""}）：\n`
+          + [...okLogs, ...errLogs].join("\n")
+          + "\n\n所有實算圖表與 APA 7 報告皆已更新至左側「**4.1 數據分析成果總覽**」！",
+      });
+      if (typeof window.toast === "function") window.toast(`✅ 已透過手動工具箱完成 ${okLogs.length} 項分析！`);
+    } finally {
+      window._S4_TOOLBOX_EXEC_BUSY = false;
+      if (typeof window.saveState === "function") window.saveState();
+      if (typeof window.renderStage4 === "function") window.renderStage4();
+    }
+  };
+
   window.runStage4UnimodalPipeline = runStage4UnimodalPipeline;
   window.getCompletedUnimodalSources = getCompletedUnimodalSources;
   window.renderStage4MultimodalFusionCardHtml = renderStage4MultimodalFusionCardHtml;
@@ -1628,6 +2755,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     syncAirGappedButton();
+    window.syncWritingStyleProfile(true);
     _bindGlobalImageLightbox();
     setTimeout(_wrapGlobalToastForFeedback, 0);
     _bindGlobalErrorFeedbackObserver();

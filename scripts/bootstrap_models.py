@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""First-run zero-install bootstrapper for PsychAI Scientist (PsychAI RA).
+"""First-run zero-install bootstrapper for PsychAI Scientist (PsychAI Scientist).
 
 Automatically ensures:
   1. The `psychai` Python library is available (local sibling repo OR downloaded ZIP into .runtime/psychai — no Git needed).
@@ -100,7 +100,7 @@ def ensure_psychai_library() -> Path | None:
         if (c / "psychai").is_dir():
             return c
 
-    print("[PsychAI RA] 首次啟動：正在下載 psychai 核心分析函式庫（免安裝 Git）...")
+    print("[PsychAI Scientist] 首次啟動：正在下載 psychai 核心分析函式庫（免安裝 Git）...")
     zip_p = RUNTIME_DIR / "psychai_main.zip"
     if not _download(PSYCHAI_ZIP_URL, zip_p, "psychai library"):
         print("  [警告] 無法連線下載 psychai，將以基礎模式啟動。")

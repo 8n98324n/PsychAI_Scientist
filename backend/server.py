@@ -33,7 +33,35 @@ from urllib.parse import parse_qs, urlparse
 BACKEND_DIR = Path(__file__).resolve().parent
 ROOT_DIR = BACKEND_DIR.parent
 UI_DIR = ROOT_DIR / "ui_prototype"
-DATA_DIR = Path(os.environ.get("PSYCHAI_DATA_DIR", str(ROOT_DIR))).expanduser().resolve()
+
+def _resolve_initial_data_dir() -> Path:
+    raw = os.environ.get("PSYCHAI_DATA_DIR", "").strip().strip('"').strip("'")
+    if not raw:
+        ini_p = ROOT_DIR / "launcher.local.ini"
+        if ini_p.exists():
+            try:
+                for line in ini_p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k.strip() == "PSYCHAI_DATA_DIR" and v.strip():
+                        raw = v.strip().strip('"').strip("'")
+                        break
+            except Exception:
+                pass
+    if not raw:
+        return ROOT_DIR.resolve()
+    # Translate Windows drive path (e.g. C:\...) to WSL /mnt/c/... when running under Linux/WSL
+    if os.name != "nt" and len(raw) >= 3 and raw[1] == ":" and raw[2] in ("\\", "/"):
+        drv = raw[0].lower()
+        rest = raw[3:].replace("\\", "/")
+        raw = f"/mnt/{drv}/{rest}"
+    p = Path(raw).expanduser()
+    return p.resolve() if p.exists() else ROOT_DIR.resolve()
+
+DATA_DIR = _resolve_initial_data_dir()
+os.environ["PSYCHAI_DATA_DIR"] = str(DATA_DIR)
 PROJECTS_DIR = DATA_DIR / "projects"
 CONFIG_DIR = DATA_DIR / "config"
 DESIGNER_DIR = ROOT_DIR / "designer"
@@ -46,9 +74,7 @@ _SENSITIVE_KEYS = {"apikey", "api_key", "key", "secret", "token", "password", "c
 sys.path.insert(0, str(BACKEND_DIR))
 for _psychai_src in (
     ROOT_DIR.parent / "psychai" / "src",
-    ROOT_DIR.parent / "psychai" / "src",
-    ROOT_DIR.parent / "psychai" / "src",
-    ROOT_DIR.parent / "psychai" / "src",
+    ROOT_DIR.parent / "psychai" / "psychai" / "src",
 ):
     if _psychai_src.exists() and str(_psychai_src) not in sys.path:
         sys.path.insert(0, str(_psychai_src))
@@ -61,12 +87,22 @@ from llm_router import (  # noqa: E402
     test_model_connection,
 )
 from agent_engine import run_agent_task  # noqa: E402
+from writing_style_engine import PersonalWritingStyleManager  # noqa: E402
+from toolbox_chat_orchestrator import ControlledToolboxChatOrchestrator  # noqa: E402
 from i18n_backend import (  # noqa: E402
     LANG_DIRECTIVES as _LANG_DIRECTIVES,
     get_matplotlib_font_preamble,
     get_viz_language_rule,
     localize_prompt_for_lang,
 )
+
+WRITING_STYLE_MGR = PersonalWritingStyleManager(CONFIG_DIR)
+
+
+def _get_personal_style_prompt(body: Dict[str, Any]) -> str:
+    if not isinstance(body, dict) or not bool(body.get("usePersonalStyle")):
+        return ""
+    return WRITING_STYLE_MGR.get_prompt_injection(True)
 
 _REQ_CTX = threading.local()
 _LAST_UI_LANG = "zh-TW"
@@ -121,6 +157,47 @@ def invoke_model(model: Dict[str, Any], prompt: str, system: str = "", timeout: 
 HOST = os.environ.get("PSYCHAI_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PSYCHAI_PORT", "8767"))
 
+
+def _load_active_app_profile() -> Dict[str, Any]:
+    """Load the active modular AppProfile from PSYCHAI_PROFILE_FILE or PSYCHAI_APP_PROFILE."""
+    profile_file = os.environ.get("PSYCHAI_PROFILE_FILE", "").strip().strip('"').strip("'")
+    if profile_file:
+        p = Path(profile_file).expanduser()
+        if p.is_file():
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and data.get("profileId"):
+                    return data
+            except Exception:
+                pass
+    pid = os.environ.get("PSYCHAI_APP_PROFILE", "psychai_scientist").strip() or "psychai_scientist"
+    if pid == "psychai_ra":
+        return {
+            "profileId": "psychai_ra",
+            "appName": "PsychAI RA",
+            "brandIcon": "🔬",
+            "documentTitle": "PsychAI RA — 實驗設計與數據收集工作台",
+            "showPrimaryModeSwitch": False,
+            "showSubtypeBadge": False,
+            "allowReviewTrack": False,
+            "hidePriorHydrationForFirstStep": False,
+            "stages": [
+                {
+                    "moduleKey": "experiment_design",
+                    "displayStep": 1,
+                    "title": "實驗設計",
+                    "sub": "對應假設・流程圖・設計文稿",
+                },
+                {
+                    "moduleKey": "data_collection",
+                    "displayStep": 2,
+                    "title": "數據收集",
+                    "sub": "本機直連・自收實驗・公開源",
+                },
+            ],
+        }
+    return {"profileId": "psychai_scientist"}
+
 TEMPORAL_GUARDRAIL = (
     f"【時間線與知識截止日提醒】當前真實日期為 {datetime.date.today().isoformat()}。"
     "若你自身模型的知識截止日期早於稿件中引用的年份或最新指標，嚴禁將其誤判為未來年份或虛構；"
@@ -135,6 +212,40 @@ def _project_dir(project_id: str) -> Path:
     return d
 
 
+def _resolve_cjk_variant_path(p: Path) -> Path:
+    """If a path containing CJK characters does not exist, match segments against disk ignoring Trad/Simp variants."""
+    if p.exists() or not any("\u4e00" <= ch <= "\u9fff" for ch in str(p)):
+        return p
+    try:
+        from opencc import OpenCC
+        cc = OpenCC("t2s")
+    except Exception:
+        return p
+    parts = list(p.parts)
+    if not parts:
+        return p
+    cur = Path(parts[0])
+    for seg in parts[1:]:
+        nxt = cur / seg
+        if nxt.exists():
+            cur = nxt
+            continue
+        if cur.exists() and cur.is_dir():
+            seg_norm = cc.convert(seg).lower()
+            matched = None
+            try:
+                for child in cur.iterdir():
+                    if cc.convert(child.name).lower() == seg_norm:
+                        matched = child
+                        break
+            except Exception:
+                pass
+            cur = matched if matched is not None else nxt
+        else:
+            cur = nxt
+    return cur
+
+
 def _resolve_local_path(raw_path: str) -> Path:
     """Resolve Windows (C:\\...) or WSL (/mnt/c/...) paths seamlessly on either OS."""
     from urllib.parse import unquote
@@ -146,12 +257,12 @@ def _resolve_local_path(raw_path: str) -> Path:
     if os.name == "posix" and len(s) >= 2 and s[1] == ":" and s[0].isalpha():
         drive = s[0].lower()
         rest = s[2:].replace("\\", "/").lstrip("/")
-        return Path(f"/mnt/{drive}/{rest}")
+        return _resolve_cjk_variant_path(Path(f"/mnt/{drive}/{rest}"))
     if os.name == "nt" and s.startswith("/mnt/") and len(s) >= 7 and s[6] == "/":
         drive = s[5].upper()
         rest = s[7:].replace("/", "\\")
-        return Path(f"{drive}:\\{rest}")
-    return Path(s).expanduser()
+        return _resolve_cjk_variant_path(Path(f"{drive}:\\{rest}"))
+    return _resolve_cjk_variant_path(Path(s).expanduser())
 
 
 def _win_native_pick(kind: str = "file") -> str:
@@ -758,7 +869,8 @@ class PsychAIHandler(BaseHTTPRequestHandler):
         sys.stdout.flush()
 
     def _send_json(self, obj: Any, status: int = 200) -> None:
-        if status == 200 and isinstance(obj, dict) and str(getattr(self, "path", "")).startswith("/api/stage4/"):
+        req_path = str(getattr(self, "path", ""))
+        if isinstance(obj, dict) and req_path.startswith("/api/") and not req_path.startswith("/api/config/"):
             lang = _get_req_ui_lang()
             if lang == "zh-CN":
                 try:
@@ -799,7 +911,14 @@ class PsychAIHandler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html", "/psychai_studio.html"):
             return self._send_file(UI_DIR / "psychai_studio.html")
-        if path in ("/psychai_theme.css", "/psychai_i18n.js", "/psychai_glossary.js", "/psychai_extensions.js", "/psychai_app.js"):
+        if path in (
+            "/psychai_theme.css",
+            "/psychai_i18n.js",
+            "/psychai_glossary.js",
+            "/psychai_extensions.js",
+            "/psychai_stage_registry.js",
+            "/psychai_app.js",
+        ):
             return self._send_file(UI_DIR / path.lstrip("/"))
         if path in ("/i18n/strings.json", "/i18n/glossary.json"):
             return self._send_file(UI_DIR / path.lstrip("/"))
@@ -834,6 +953,46 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                 "libs": libs,
                 "models_saved": len(_load_models_list()),
                 "server_time": datetime.datetime.now().isoformat(timespec="seconds"),
+            })
+
+        if path == "/api/app-profile":
+            profile_obj = _load_active_app_profile()
+            return self._send_json({"ok": True, "profile": profile_obj})
+
+        if path == "/api/writing-style/profile":
+            return self._send_json({"ok": True, "profile": WRITING_STYLE_MGR.load_profile()})
+
+        if path == "/api/stage5/submission-templates":
+            base_tpl_path = ROOT_DIR / "config" / "journal_submission_templates.json"
+            local_tpl_path = CONFIG_DIR / "journal_submission_templates.local.json"
+            templates_by_id: Dict[str, Any] = {}
+            meta_ver = "2026.1"
+            meta_upd = datetime.date.today().isoformat()
+            if base_tpl_path.exists():
+                try:
+                    raw = json.loads(base_tpl_path.read_text(encoding="utf-8"))
+                    meta_ver = raw.get("version", meta_ver)
+                    meta_upd = raw.get("updatedAt", meta_upd)
+                    for t in raw.get("templates") or []:
+                        if isinstance(t, dict) and t.get("id"):
+                            t["source"] = "builtin"
+                            templates_by_id[t["id"]] = t
+                except Exception:
+                    pass
+            if local_tpl_path.exists():
+                try:
+                    raw_l = json.loads(local_tpl_path.read_text(encoding="utf-8"))
+                    for t in raw_l.get("templates") or []:
+                        if isinstance(t, dict) and t.get("id"):
+                            t["source"] = "custom"
+                            templates_by_id[t["id"]] = t
+                except Exception:
+                    pass
+            return self._send_json({
+                "ok": True,
+                "version": meta_ver,
+                "updatedAt": meta_upd,
+                "templates": list(templates_by_id.values()),
             })
 
         if path == "/api/feedback/diagnostics":
@@ -1972,7 +2131,48 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                 avg_vs = round(sum(r["valueScore"] for r in valid) / len(valid), 1) if valid else 0.0
                 avg_da = round(sum(r["deskAcceptPct"] for r in valid) / len(valid), 1) if valid else 0.0
                 avg_fa = round(sum(r["finalAcceptPct"] for r in valid) / len(valid), 1) if valid else 0.0
-                rvals = next((r["researchValues"] for r in eval_results if r.get("researchValues")), [])
+                def _normalize_rvals(raw_list, hyps_list):
+                    valid_hids = [str(h.get("id") or "").strip() for h in (hyps_list or []) if isinstance(h, dict) and h.get("id")]
+                    out = []
+                    if not isinstance(raw_list, list):
+                        return out
+                    for idx, item in enumerate(raw_list):
+                        vid_fb = f"V{idx + 1}"
+                        if isinstance(item, str):
+                            s = item.strip()
+                            if not s:
+                                continue
+                            dim = "理論貢獻"
+                            dm = re.match(r"^[【\[]([^】\]]{2,10})[】\]]\s*", s)
+                            body_s = s[dm.end():].strip() if dm else s
+                            if dm:
+                                dim = dm.group(1)
+                            parts = re.split(r"[：:]", body_s, maxsplit=1)
+                            title = parts[0].strip() if len(parts) > 1 and len(parts[0]) <= 36 else body_s[:28]
+                            desc = parts[1].strip() if len(parts) > 1 and len(parts[0]) <= 36 else body_s
+                            mapped = [hid for hid in valid_hids if re.search(rf"\b{re.escape(hid)}\b", s, re.I)]
+                            out.append({"id": vid_fb, "dimension": dim, "title": title or f"研究價值 {idx + 1}", "desc": desc, "mappedHyps": mapped, "strength": ""})
+                        elif isinstance(item, dict):
+                            vid = str(item.get("id") or item.get("vid") or item.get("code") or vid_fb).strip() or vid_fb
+                            dim = str(item.get("dimension") or item.get("category") or item.get("type") or item.get("aspect") or "理論貢獻").strip() or "理論貢獻"
+                            desc = str(item.get("desc") or item.get("description") or item.get("detail") or item.get("summary") or item.get("content") or item.get("rationale") or "").strip()
+                            title_raw = str(item.get("title") or item.get("name") or item.get("label") or item.get("valueTitle") or item.get("value") or "").strip()
+                            title = title_raw or (desc[:28] + ("…" if len(desc) > 28 else "") if desc else f"研究價值 {idx + 1}")
+                            raw_map = (
+                                item.get("mappedHyps") or item.get("mapped_hyps") or item.get("hypotheses")
+                                or item.get("relatedHyps") or item.get("related_hypotheses") or item.get("linkedHyps") or []
+                            )
+                            if isinstance(raw_map, str):
+                                raw_map = [x.strip() for x in re.split(r"[,，、;\s]+", raw_map) if x.strip()]
+                            mapped = [str(x).strip() for x in raw_map if str(x).strip()] if isinstance(raw_map, list) else []
+                            if not mapped and valid_hids:
+                                combo = f"{title} {desc}"
+                                mapped = [hid for hid in valid_hids if re.search(rf"\b{re.escape(hid)}\b", combo, re.I)]
+                            strength = str(item.get("strength") or item.get("level") or "").strip()
+                            out.append({"id": vid, "dimension": dim, "title": title, "desc": desc, "mappedHyps": mapped, "strength": strength})
+                    return out
+
+                rvals = _normalize_rvals(next((r["researchValues"] for r in eval_results if r.get("researchValues")), []), hyps)
                 overall = " ｜ ".join(f"[{r['modelName']}] {r['comment']}" for r in valid if r.get("comment"))[:900]
 
                 model_scores = [
@@ -2277,6 +2477,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     "幫助研究者一步步收斂研究目標與架構。回覆請精簡在 250 字內。"
                     + profile_prompt
                     + _get_all_writing_skills_prompt()
+                    + _get_personal_style_prompt(body)
                 )
                 att_block = _format_chat_attachments(body)
                 reply = invoke_model(model, f"{conv}\n{att_block}\n研究者: {user_msg}", system=system)
@@ -2306,6 +2507,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     "若研究者尚未按下「更新緒論草稿」，請先精簡討論重點（300 字內），並在結尾提示「若同意此方向，可點擊下方『✨ 依目前討論更新緒論草稿』立即套用」。"
                     + profile_prompt
                     + _get_all_writing_skills_prompt()
+                    + _get_personal_style_prompt(body)
                 )
                 att_block = _format_chat_attachments(body)
                 prompt = (
@@ -2359,6 +2561,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     + "3. 寧長勿短（目標至少 3,000 繁體中文字，深入比較現有文獻並清楚指出缺口），禁止粗體整句句號當段首小標，APA 6 單槽精選引用。"
                     + profile_prompt
                     + _get_all_writing_skills_prompt()
+                    + _get_personal_style_prompt(body)
                 )
                 if current_intro and (intro_conv or rev_feedback):
                     user_prompt = (
@@ -2402,6 +2605,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     "請用繁體中文精簡具體回應（320 字內）：先承接階段 1 已鎖定的假設／目標與研究價值，回應使用者的設計構想或疑問，並提出 1–2 個最關鍵的釐清問題（例如實驗範式、對照組／消融實驗、樣本量與 Power、測量工具與防混淆、或案例訪談／系統評測協議）。"
                     + profile_prompt
                     + _get_all_writing_skills_prompt()
+                    + _get_personal_style_prompt(body)
                 )
                 prompt = (
                     f"【目標期刊】{target_j or '未定目標期刊'}\n"
@@ -2959,7 +3163,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                             "items": ["anova_lmm", "hierarchical_reg", "sem_lavaan"],
                             "runMode": "full",
                             "goal": "檢驗階段 1 研究假設：組間差異（ANOVA）、多模態特徵對情緒的增量解釋力（ΔR²）與標準化路徑關係。",
-                            "manualPath": "手動複現：切至「📊 傳統統計」→ 確認前文對應的 IV/M/DV → 勾選 ANOVA、階層迴歸、路徑分析/SEM → 點「🚀 開始執行已選統計分析」。",
+                            "manualPath": "手動複現：切至「📊 統計方法」→ 確認前文對應的 IV/M/DV → 勾選 ANOVA、階層迴歸、路徑分析/SEM → 點「🚀 開始執行已選統計分析」。",
                         },
                         {
                             "id": "step4_ml",
@@ -3200,6 +3404,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     return ""
 
                 suggested_scopes["facial"] = _pick_scope(("video_audio", "face", "facial", "video", "rgb"), "video")
+                suggested_scopes["micro_expression"] = _pick_scope(("micro", "video_audio", "face", "facial", "video", "rgb"), "video")
                 suggested_scopes["eye_tracking"] = _pick_scope(("eye", "gaze", "pupil"), "csv") or _pick_scope(("video_audio", "face", "video"), "video")
                 suggested_scopes["pose"] = _pick_scope(("pose", "skeleton"), "csv") or _pick_scope(("video_audio", "face", "video"), "video")
                 suggested_scopes["audio"] = _pick_scope(("video_audio", "audio", "speech", "wav"), "audio") or _pick_scope(("video_audio", "video"), "video")
@@ -3323,7 +3528,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                 })
                 return self._send_json(res)
 
-            m_uni = re.match(r"^/api/stage4/unimodal/(audio|text|physio|eye_tracking|thermal|pose|gait|cardiac|eda)/(step1-demo|step2-features|step3-univariate)$", path)
+            m_uni = re.match(r"^/api/stage4/unimodal/(micro_expression|audio|text|physio|eye_tracking|thermal|pose|gait|cardiac|eda|eeg)/(step1-demo|step2-features|step3-univariate)$", path)
             if m_uni:
                 modality, step_name = m_uni.group(1), m_uni.group(2)
                 pid = body.get("projectId") or pid_hint or "my_study_01"
@@ -3357,7 +3562,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                 if modality == "audio":
                     from psychai.speech_acoustics.feature_extractor.opensmile_analyzer import OpenSmileSpeechAnalyzer
                     analyzer = OpenSmileSpeechAnalyzer(project_id=pid, data_roots=roots, output_dir=out_dir)
-                elif modality in ("eye_tracking", "thermal", "pose", "gait", "cardiac", "eda"):
+                elif modality in ("micro_expression", "eye_tracking", "thermal", "pose", "gait", "cardiac", "eda", "eeg"):
                     from psychai.feature.biosignal_analyzers import get_psychai_unimodal_analyzer
                     analyzer = get_psychai_unimodal_analyzer(modality=modality, project_id=pid, data_roots=roots, output_dir=out_dir)
                 else:
@@ -3469,7 +3674,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                 )
                 _append_activity_log({
                     "projectId": pid, "stage": "stage4", "source": "api", "action": f"stage4_stats_{method_key}",
-                    "detail": f"呼叫 psychai 函式庫執行傳統統計 {method_key} ({run_mode})",
+                    "detail": f"呼叫 psychai 函式庫執行統計方法 {method_key} ({run_mode})",
                     "durationMs": int((time.perf_counter() - t0) * 1000),
                 })
                 return self._send_json(res)
@@ -3507,6 +3712,82 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                 _append_activity_log({
                     "projectId": pid, "stage": "stage4", "source": "api", "action": f"stage4_preprocess_{method_key}",
                     "detail": f"呼叫 psychai 函式庫執行數據預處理 {method_key}",
+                    "durationMs": int((time.perf_counter() - t0) * 1000),
+                })
+                return self._send_json(res)
+
+            if path == "/api/stage4/nlp/run":
+                from psychai.nlp.nlp_analyzers import get_psychai_nlp_analyzer
+
+                method_key = str(body.get("methodKey") or "").strip()
+                run_mode = str(body.get("runMode") or "full").strip()
+                pid = body.get("projectId") or pid_hint or "my_study_01"
+                local_folder = (body.get("localFolderPath") or "").strip().strip('"').strip("'")
+                raw_paths = body.get("dataPaths") or []
+                roots: List[Path] = []
+                for rp in raw_paths:
+                    if isinstance(rp, str) and rp.strip():
+                        try:
+                            p_res = _resolve_local_path(rp.strip().strip('"').strip("'"))
+                            if p_res.exists():
+                                roots.append(p_res)
+                        except Exception:
+                            pass
+                if local_folder:
+                    try:
+                        lf = _resolve_local_path(local_folder)
+                        if lf.exists():
+                            roots.append(lf)
+                    except Exception:
+                        pass
+                out_dir = _get_project_output_dir(pid, local_folder)
+                analyzer = get_psychai_nlp_analyzer(
+                    method_key=method_key, project_id=pid, data_roots=roots, output_dir=out_dir
+                )
+                var_spec = body.get("variableSpec") if isinstance(body.get("variableSpec"), dict) else None
+                params = body.get("params") if isinstance(body.get("params"), dict) else None
+                res = analyzer.run(run_mode=run_mode, variable_spec=var_spec, params=params)
+                _append_activity_log({
+                    "projectId": pid, "stage": "stage4", "source": "api", "action": f"stage4_nlp_{method_key}",
+                    "detail": f"Execute psychai.nlp analyzer: {method_key}",
+                    "durationMs": int((time.perf_counter() - t0) * 1000),
+                })
+                return self._send_json(res)
+
+            if path == "/api/stage4/cv/run":
+                from psychai.vision.cv_analyzers import get_psychai_cv_analyzer
+
+                method_key = str(body.get("methodKey") or "").strip()
+                run_mode = str(body.get("runMode") or "full").strip()
+                pid = body.get("projectId") or pid_hint or "my_study_01"
+                local_folder = (body.get("localFolderPath") or "").strip().strip('"').strip("'")
+                raw_paths = body.get("dataPaths") or []
+                roots: List[Path] = []
+                for rp in raw_paths:
+                    if isinstance(rp, str) and rp.strip():
+                        try:
+                            p_res = _resolve_local_path(rp.strip().strip('"').strip("'"))
+                            if p_res.exists():
+                                roots.append(p_res)
+                        except Exception:
+                            pass
+                if local_folder:
+                    try:
+                        lf = _resolve_local_path(local_folder)
+                        if lf.exists():
+                            roots.append(lf)
+                    except Exception:
+                        pass
+                out_dir = _get_project_output_dir(pid, local_folder)
+                analyzer = get_psychai_cv_analyzer(
+                    method_key=method_key, project_id=pid, data_roots=roots, output_dir=out_dir
+                )
+                var_spec = body.get("variableSpec") if isinstance(body.get("variableSpec"), dict) else None
+                params = body.get("params") if isinstance(body.get("params"), dict) else None
+                res = analyzer.run(run_mode=run_mode, variable_spec=var_spec, params=params)
+                _append_activity_log({
+                    "projectId": pid, "stage": "stage4", "source": "api", "action": f"stage4_cv_{method_key}",
+                    "detail": f"Execute psychai.vision analyzer: {method_key}",
                     "durationMs": int((time.perf_counter() - t0) * 1000),
                 })
                 return self._send_json(res)
@@ -4108,6 +4389,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     + (f"【目標期刊定位】{journal_ctx}\n" if journal_ctx else "")
                     + "請用繁體中文直接回應研究者的問題或修改意見，指出具體段落改法並徵詢確認（精簡在 350 字內；若同意方向可提醒點擊「✨ 依討論更新論文草稿」）。"
                     + _get_all_writing_skills_prompt()
+                    + _get_personal_style_prompt(body)
                 )
                 att_block = _format_chat_attachments(body)
                 prompt = f"【目前論文草稿（共 {len(manuscript)} 字，節錄前 7000 字）】\n{manuscript[:7000]}\n\n【修稿討論紀錄】\n{conv}\n\n{att_block}\n研究者最新訊息：{user_msg}"
@@ -4134,6 +4416,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     "【全文禁用粗體】論文全文（包含緒論、方法、結果、討論、結論與圖說）一律嚴禁使用任何 Markdown 粗體（**...** 或 __...__）。"
                     + (f"\n【目標期刊定位】{journal_ctx}\n" if journal_ctx else "")
                     + _get_all_writing_skills_prompt()
+                    + _get_personal_style_prompt(body)
                 )
                 prompt = (
                     f"【目前論文草稿】\n{manuscript[:28000]}\n\n"
@@ -4150,6 +4433,275 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     "durationMs": int((time.perf_counter() - t0) * 1000),
                 })
                 return self._send_json({"ok": True, "manuscriptText": revised, "model": model.get("name")})
+
+            if path == "/api/stage5/submission-templates/save":
+                tpl = body.get("template")
+                if not isinstance(tpl, dict) or not str(tpl.get("id") or "").strip():
+                    return self._send_json({"ok": False, "error": "Invalid template payload (missing id)."}, 400)
+                ensure_config_dir()
+                local_tpl_path = CONFIG_DIR / "journal_submission_templates.local.json"
+                existing_list: List[Dict[str, Any]] = []
+                if local_tpl_path.exists():
+                    try:
+                        raw_l = json.loads(local_tpl_path.read_text(encoding="utf-8"))
+                        existing_list = [x for x in (raw_l.get("templates") or []) if isinstance(x, dict)]
+                    except Exception:
+                        existing_list = []
+                tid = str(tpl["id"]).strip()
+                tpl["updatedAt"] = datetime.date.today().isoformat()
+                tpl["source"] = "custom"
+                existing_list = [x for x in existing_list if x.get("id") != tid]
+                existing_list.append(tpl)
+                local_tpl_path.write_text(
+                    json.dumps({"updatedAt": datetime.date.today().isoformat(), "templates": existing_list}, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+                return self._send_json({"ok": True, "template": tpl, "savedPath": str(local_tpl_path)})
+
+            if path == "/api/stage5/submission-kit/generate":
+                pid = body.get("projectId") or pid_hint or "my_study_01"
+                template = body.get("template") or {}
+                fields_def = template.get("fields") or []
+                target_journal = str(body.get("targetJournal") or (template.get("journals") or ["Target Journal"])[0]).strip()
+                publisher_name = str(template.get("publisher") or "Academic Publisher").strip()
+                repo_platform = str(body.get("repoPlatform") or "osf_blind").strip()
+                repo_url = str(body.get("repoUrl") or "").strip()
+                out_lang = str(body.get("outputLang") or "en").strip()
+                manuscript = str(body.get("manuscriptText") or "").strip()
+                title_hint = str(body.get("projectName") or "Untitled Empirical Study").strip()
+                hypotheses = body.get("hypotheses") or []
+                hyp_txt = "\n".join(f"- {h}" for h in hypotheses[:6]) if isinstance(hypotheses, list) else str(hypotheses or "")
+                stage4_summary = str(body.get("stage4Summary") or "").strip()
+
+                platform_labels = {
+                    "osf_blind": "OSF (Open Science Framework — Double-Blind Anonymous View-Only Link)",
+                    "github_zenodo": "GitHub Repository + Zenodo Archival DOI",
+                    "dataverse": "Harvard Dataverse",
+                    "osf_github": "OSF Preregistration + Public GitHub Repository",
+                }
+                plat_label = platform_labels.get(repo_platform, repo_platform)
+                repo_display = repo_url or (
+                    "https://osf.io/XXXXX/?view_only=ANONYMIZED_REVIEW_TOKEN"
+                    if "osf" in repo_platform
+                    else "https://github.com/anonymous-review/reproducibility-package"
+                )
+
+                generated_fields: Dict[str, str] = {}
+                model_used = "Structured Template Engine"
+                models = body.get("models") or _load_models_list()
+                enabled = [m for m in models if m.get("enabled")]
+                model_id = str(body.get("modelId") or "").strip()
+                chosen_model = None
+                if model_id:
+                    try:
+                        chosen_model = _find_model(model_id, models)
+                    except Exception:
+                        chosen_model = enabled[0] if enabled else None
+                elif enabled:
+                    chosen_model = enabled[0]
+
+                if chosen_model and manuscript:
+                    field_spec_lines = "\n".join(
+                        f'- "{f.get("key")}": {f.get("label")} ({f.get("hint", "")})'
+                        for f in fields_def
+                    )
+                    lang_instr = (
+                        "Write all journal submission fields in publication-ready academic English."
+                        if out_lang == "en"
+                        else ("请使用标准学术简体中文撰写投稿栏位内容。" if out_lang == "zh-CN" else "請使用標準學術繁體中文撰寫投稿欄位內容。")
+                    )
+                    sys_prompt = (
+                        f"{TEMPORAL_GUARDRAIL}\n"
+                        "You are a senior journal submission specialist preparing a complete, copy-paste-ready submission package "
+                        f"for {publisher_name} / {target_journal}. {lang_instr}\n"
+                        "Return STRICTLY a valid JSON object mapping each requested field key to its ready-to-paste text string. "
+                        "For 'highlights', output 4 bullet lines each strictly <= 85 characters. "
+                        "Do not wrap JSON in markdown prose outside the JSON object."
+                    )
+                    user_prompt = (
+                        f"Target Journal: {target_journal}\nPublisher: {publisher_name}\n"
+                        f"Double-Blind Review: {bool(template.get('doubleBlind', True))}\n"
+                        f"Code/Data Platform: {plat_label} ({repo_display})\n"
+                        f"Project Title Hint: {title_hint}\n"
+                        f"Hypotheses:\n{hyp_txt[:1500]}\n"
+                        f"Stage 4 Analysis Summary:\n{stage4_summary[:1800]}\n"
+                        f"Manuscript Excerpt:\n{manuscript[:9000]}\n\n"
+                        f"Required JSON keys:\n{field_spec_lines}\n"
+                        "Output valid JSON object now:"
+                    )
+                    try:
+                        raw_out = invoke_model(chosen_model, user_prompt, system=sys_prompt, timeout=180)
+                        m_json = re.search(r"\{[\s\S]*\}", raw_out)
+                        if m_json:
+                            parsed = json.loads(m_json.group(0))
+                            if isinstance(parsed, dict):
+                                for f in fields_def:
+                                    k = str(f.get("key") or "")
+                                    if k in parsed and str(parsed[k]).strip():
+                                        generated_fields[k] = str(parsed[k]).strip()
+                                model_used = chosen_model.get("name") or "LLM"
+                    except Exception:
+                        pass
+
+                # Fill any missing fields with clean, publisher-compliant structured defaults
+                for f in fields_def:
+                    k = str(f.get("key") or "")
+                    if generated_fields.get(k):
+                        continue
+                    if k == "cover_letter":
+                        generated_fields[k] = (
+                            f"Dear Editor-in-Chief of {target_journal},\n\n"
+                            f"We are pleased to submit our original manuscript entitled \"{title_hint}\" for consideration in {target_journal}. "
+                            "This work integrates rigorous empirical methodology with reproducible computational analysis aligned with the journal's scope.\n\n"
+                            f"All analysis scripts, processed reproducibility materials, and documentation have been prepared for {plat_label} ({repo_display}). "
+                            "We confirm that this manuscript is original, has not been published previously, and is not under consideration elsewhere. "
+                            "All authors have approved the manuscript and declare no competing interests.\n\n"
+                            "Thank you for your time and consideration.\n\nSincerely,\n[Corresponding Author Name]\n[Affiliation & Email]"
+                        )
+                    elif k == "title":
+                        generated_fields[k] = title_hint
+                    elif k == "short_title":
+                        generated_fields[k] = title_hint[:50].upper()
+                    elif k == "abstract":
+                        generated_fields[k] = (manuscript[:900].strip() if manuscript else f"Abstract for {title_hint}. [Please finalize after Stage 5.2 manuscript drafting.]")
+                    elif k == "highlights":
+                        generated_fields[k] = (
+                            "- Evaluates core empirical hypotheses using reproducible analysis pipelines.\n"
+                            "- Integrates multi-stage statistical, psychometric, and ML/NLP validation.\n"
+                            "- Provides open-science code and anonymized materials for peer review.\n"
+                            "- Establishes methodological benchmarks for future psychological research."
+                        )
+                    elif k == "keywords":
+                        generated_fields[k] = "computational psychology; multimodal analysis; open science; reproducibility; machine learning"
+                    elif k == "public_significance":
+                        generated_fields[k] = (
+                            f"This study ({title_hint}) demonstrates how transparent, reproducible computational methods improve the measurement and interpretation of psychological phenomena."
+                        )
+                    elif k == "credit":
+                        generated_fields[k] = (
+                            "[Author 1]: Conceptualization, Methodology, Software, Formal analysis, Writing - original draft.\n"
+                            "[Author 2]: Supervision, Validation, Writing - review & editing."
+                        )
+                    elif k == "coi":
+                        generated_fields[k] = "The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper."
+                    elif k == "funding":
+                        generated_fields[k] = "This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors. [Update if funded]"
+                    elif k == "data_code":
+                        generated_fields[k] = (
+                            f"All analysis code, reproducible scripts, and anonymized study materials are available via {plat_label} at {repo_display}. "
+                            "De-identified data will be archived with a permanent DOI upon acceptance."
+                        )
+                    elif k == "ai_disclosure":
+                        generated_fields[k] = (
+                            "During the preparation of this work, the authors used AI-assisted research software (PsychAI Scientist) to assist with code scaffolding and language editing. "
+                            "After using this tool, the authors thoroughly verified all statistical outputs, reviewed and edited the content as needed, and take full responsibility for the content of the publication."
+                        )
+                    elif k == "ethics":
+                        generated_fields[k] = "All procedures performed in studies involving human participants were approved by the Institutional Review Board (IRB Protocol #[XXXX]) and conducted in accordance with the Declaration of Helsinki. Informed consent was obtained from all participants."
+                    elif k == "suggested_reviewers":
+                        generated_fields[k] = (
+                            "1. [Reviewer Name 1], [University / Affiliation], [Email] — Expertise: [Domain fit; no conflict of interest]\n"
+                            "2. [Reviewer Name 2], [University / Affiliation], [Email] — Expertise: [Methodological fit; no conflict of interest]\n"
+                            "3. [Reviewer Name 3], [University / Affiliation], [Email] — Expertise: [Computational/empirical fit; no conflict of interest]"
+                        )
+                    else:
+                        generated_fields[k] = f"[{f.get('label', k)} — please review and customize]"
+
+                # Build Open-Science Code & Registration Platform files
+                readme_md = (
+                    f"# Reproducibility Package — {title_hint}\n\n"
+                    f"- **Target Journal**: {target_journal} ({publisher_name})\n"
+                    f"- **Registration / Code Platform**: {plat_label}\n"
+                    f"- **Repository URL**: `{repo_display}`\n"
+                    f"- **Double-Blind Anonymized**: {'Yes' if template.get('doubleBlind') else 'No'}\n\n"
+                    "## 1. Folder Structure\n"
+                    "```text\n"
+                    "reproducibility_package/\n"
+                    "├── README.md\n"
+                    "├── requirements.txt\n"
+                    "├── data/                  # De-identified / synthetic schema & processed tables\n"
+                    "├── scripts/               # Stage 4 preprocessing, statistics, ML, psychometrics, NLP scripts\n"
+                    "├── figures/               # High-DPI (300 DPI) manuscript figures\n"
+                    "└── submission_kit/        # Publisher portal copy-paste documents\n"
+                    "```\n\n"
+                    "## 2. Environment Setup\n"
+                    "```bash\n"
+                    "pip install -r requirements.txt\n"
+                    "```\n\n"
+                    "## 3. Reproducing Analysis Results\n"
+                    + (f"{stage4_summary[:1200]}\n\n" if stage4_summary else "Run the scripts in `scripts/` in numerical order to reproduce all tables and figures.\n\n")
+                    + "## 4. License & Citation\n"
+                    "Code is released under GNU AGPL-3.0 / MIT (as applicable). Please cite the accompanying manuscript upon publication.\n"
+                )
+                double_blind_md = (
+                    f"# Double-Blind & Open-Science Upload Checklist ({plat_label})\n\n"
+                    "- [ ] Remove all author names, affiliations, emails, and ORCIDs from manuscript body & headers\n"
+                    "- [ ] Strip personal file paths (e.g. `C:\\Users\\...`, `/home/...`) from all scripts and notebooks\n"
+                    "- [ ] Remove API keys, tokens, and `.env` files before uploading code\n"
+                    "- [ ] Replace public GitHub links with an anonymized view-only OSF link (or Anonymous GitHub) if double-blind\n"
+                    "- [ ] Verify all figures are 300 DPI and match manuscript numbering\n"
+                    "- [ ] Include `README.md` + `requirements.txt` + data dictionary in the uploaded archive\n"
+                    "- [ ] Confirm IRB protocol number (masked if required) & COI/AI disclosure statements\n"
+                )
+
+                _append_activity_log({
+                    "projectId": pid, "stage": "stage5", "source": "api", "action": "stage5_submission_kit_generate",
+                    "detail": f"Generated 5.6 Submission Kit for {target_journal} ({publisher_name}) via {model_used}",
+                    "durationMs": int((time.perf_counter() - t0) * 1000),
+                })
+                return self._send_json({
+                    "ok": True,
+                    "model": model_used,
+                    "generatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                    "fields": generated_fields,
+                    "repoFiles": {
+                        "README.md": readme_md,
+                        "DOUBLE_BLIND_CHECKLIST.md": double_blind_md,
+                        "CODE_AND_DATA_AVAILABILITY.md": generated_fields.get("data_code", ""),
+                    },
+                })
+
+            if path == "/api/stage5/submission-kit/export":
+                pid = body.get("projectId") or pid_hint or "my_study_01"
+                local_folder = str(body.get("localFolderPath") or "").strip().strip('"').strip("'")
+                tpl_id = re.sub(r"[^A-Za-z0-9_\-]+", "_", str(body.get("templateId") or "submission")).strip("_") or "submission"
+                target_journal = str(body.get("targetJournal") or tpl_id).strip()
+                fields_map = body.get("fields") or {}
+                fields_meta = body.get("fieldsMeta") or []
+                repo_files = body.get("repoFiles") or {}
+
+                out_dir = _get_project_output_dir(pid, local_folder) / "submission_kit" / tpl_id
+                out_dir.mkdir(parents=True, exist_ok=True)
+                written: List[str] = []
+
+                all_md_lines = [
+                    f"# Journal Submission Copy-Paste Pack — {target_journal}",
+                    f"Generated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}",
+                    "",
+                ]
+                for idx, fm in enumerate(fields_meta, start=1):
+                    k = str(fm.get("key") or f"field_{idx}")
+                    lbl = str(fm.get("label") or k)
+                    val = str(fields_map.get(k) or "").strip()
+                    fname = f"{idx:02d}_{re.sub(r'[^a-z0-9_]+', '_', k.lower())}.txt"
+                    (out_dir / fname).write_text(val + "\n", encoding="utf-8")
+                    written.append(fname)
+                    all_md_lines.extend([f"## {idx}. {lbl}", "", val, "", "---", ""])
+
+                (out_dir / "ALL_PORTAL_FIELDS_COPY_PASTE.md").write_text("\n".join(all_md_lines), encoding="utf-8")
+                written.append("ALL_PORTAL_FIELDS_COPY_PASTE.md")
+
+                for rf_name, rf_body in repo_files.items():
+                    safe_n = re.sub(r"[^A-Za-z0-9._\-]+", "_", str(rf_name))
+                    if safe_n:
+                        (out_dir / safe_n).write_text(str(rf_body or ""), encoding="utf-8")
+                        written.append(safe_n)
+
+                return self._send_json({
+                    "ok": True,
+                    "exportDir": str(out_dir),
+                    "files": written,
+                })
 
             if path == "/api/stage5/draft-section":
                 models = body.get("models") or _load_models_list()
@@ -4293,6 +4845,7 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                     "4. 全文禁用粗體：嚴禁在任何段落、關鍵詞、假設編號、統計數字或圖說中使用 **...** 或 __...__ 粗體語法。\n"
                     + (f"【目標期刊定位】{journal_ctx}\n" if journal_ctx else "")
                     + _get_all_writing_skills_prompt()
+                    + _get_personal_style_prompt(body)
                 )
 
                 def _gen_results() -> str:
@@ -5315,6 +5868,87 @@ class PsychAIHandler(BaseHTTPRequestHandler):
                 if not res.get("ok"):
                     return self._send_json({"error": res.get("error") or "查詢審稿人失敗"}, 400)
                 return self._send_json(res)
+
+            if path == "/api/stage4/toolbox-chat":
+                models = body.get("models") or _load_models_list()
+                model = _find_model(body.get("modelId", ""), models)
+                user_msg = (body.get("message") or "").strip()
+                if not user_msg:
+                    return self._send_json({"ok": False, "error": "請輸入你想透過工具箱執行的分析需求。"}, 400)
+                history = body.get("history") or []
+                mounted_tables = body.get("mountedTables") or []
+                completed_methods = body.get("completedMethods") or []
+                res_tc = ControlledToolboxChatOrchestrator.run_chat(
+                    message=user_msg,
+                    history=history,
+                    mounted_tables=mounted_tables,
+                    completed_methods=completed_methods,
+                    invoke_fn=invoke_model,
+                    model=model,
+                )
+                _append_activity_log({
+                    "projectId": pid_hint, "stage": "stage4", "source": "api", "action": "stage4_toolbox_chat",
+                    "detail": f"受控工具箱對話（{model.get('name')}，規劃 {len(res_tc.get('actions') or [])} 項工具，outOfScope={res_tc.get('outOfScope')}）",
+                    "durationMs": int((time.perf_counter() - t0) * 1000),
+                })
+                return self._send_json({"ok": True, **res_tc})
+
+            if path == "/api/writing-style/upload":
+                fname = (body.get("filename") or "").strip()
+                b64 = (body.get("contentBase64") or "").strip()
+                raw_path = (body.get("filePath") or "").strip()
+                if b64 and fname:
+                    raw_bytes = base64.b64decode(b64)
+                elif raw_path:
+                    p = _resolve_local_path(raw_path)
+                    if not p.exists() or not p.is_file():
+                        return self._send_json({"ok": False, "error": f"找不到檔案：{raw_path}"}, 404)
+                    fname = p.name
+                    raw_bytes = p.read_bytes()
+                else:
+                    return self._send_json({"ok": False, "error": "請選擇要上傳的個人歷史文章檔案（PDF / DOCX / MD / TXT）。"}, 400)
+                res_ws = WRITING_STYLE_MGR.add_sample(fname, raw_bytes, _extract_manuscript_text_from_bytes)
+                _append_activity_log({
+                    "projectId": pid_hint, "stage": "settings", "source": "api", "action": "writing_style_upload",
+                    "detail": f"上傳個人寫作範文：{fname}（{res_ws['sample']['chars']} 字元）",
+                    "durationMs": int((time.perf_counter() - t0) * 1000),
+                })
+                return self._send_json({"ok": True, **res_ws})
+
+            if path == "/api/writing-style/delete-sample":
+                sid = (body.get("sampleId") or "").strip()
+                prof = WRITING_STYLE_MGR.delete_sample(sid)
+                return self._send_json({"ok": True, "profile": prof})
+
+            if path == "/api/writing-style/chat":
+                models = body.get("models") or _load_models_list()
+                model = _find_model(body.get("modelId", ""), models)
+                msg = (body.get("message") or "").strip()
+                if not msg:
+                    return self._send_json({"ok": False, "error": "請輸入想與寫作風格架構師討論的內容。"}, 400)
+                res_ws = WRITING_STYLE_MGR.interview_chat(msg, invoke_model, model)
+                return self._send_json({"ok": True, **res_ws})
+
+            if path == "/api/writing-style/synthesize":
+                models = body.get("models") or _load_models_list()
+                model = _find_model(body.get("modelId", ""), models)
+                res_ws = WRITING_STYLE_MGR.synthesize_skill(invoke_model, model)
+                _append_activity_log({
+                    "projectId": pid_hint, "stage": "settings", "source": "api", "action": "writing_style_synthesize",
+                    "detail": f"提煉並生成個人化寫作風格 Skill（{len(res_ws['skillMarkdown'])} 字元，模型：{res_ws['model']}）",
+                    "durationMs": int((time.perf_counter() - t0) * 1000),
+                })
+                return self._send_json({"ok": True, **res_ws})
+
+            if path == "/api/writing-style/save-skill":
+                skill_md = body.get("skillMarkdown") or ""
+                enabled_arg = body.get("enabled") if "enabled" in body else None
+                prof = WRITING_STYLE_MGR.save_skill(skill_md, enabled=enabled_arg)
+                return self._send_json({"ok": True, "profile": prof})
+
+            if path == "/api/writing-style/reset-chat":
+                prof = WRITING_STYLE_MGR.reset_chat()
+                return self._send_json({"ok": True, "profile": prof})
 
             self._send_json({"error": f"Unknown POST route: {path}"}, 404)
         except Exception as e:

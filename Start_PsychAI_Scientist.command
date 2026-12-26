@@ -11,7 +11,7 @@ PY_BIN="$VENV_DIR/bin/python"
 STAMP_FILE="$RUNTIME_DIR/deps_installed.stamp"
 
 echo "============================================================"
-echo "  PsychAI Research Assistant (PsychAI RA)"
+echo "  PsychAI Scientist"
 echo "  macOS 免安裝一鍵啟動器 (Zero-Install Portable Launcher)"
 echo "============================================================"
 echo ""
@@ -64,7 +64,7 @@ fi
 
 echo ""
 echo "============================================================"
-echo "  PsychAI Research Assistant 已就緒！"
+echo "  PsychAI Scientist 已就緒！"
 echo "  瀏覽器即將開啟：http://127.0.0.1:8767"
 echo "  （使用期間請保持此終端機開啟；關閉視窗即停止服務）"
 echo "============================================================"

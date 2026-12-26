@@ -18,3 +18,4 @@ opensmile>=2.5
 dlib-bin>=19.24
 imutils>=0.5.4
 soundfile>=0.12
+plotly>=5.18

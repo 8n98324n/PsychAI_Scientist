@@ -29,11 +29,11 @@ set "CHROME=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
 
 if exist "%EDGE%" (
-    start "" "%EDGE%" --app="%URL%" --window-size=1480,940 --user-data-dir="%APP_PROFILE%"
+    start "" "%EDGE%" --app="%URL%" --window-size=1480,940 --disable-extensions --no-first-run --no-default-browser-check --user-data-dir="%APP_PROFILE%"
     exit /b 0
 )
 if exist "%CHROME%" (
-    start "" "%CHROME%" --app="%URL%" --window-size=1480,940 --user-data-dir="%APP_PROFILE%"
+    start "" "%CHROME%" --app="%URL%" --window-size=1480,940 --disable-extensions --no-first-run --no-default-browser-check --user-data-dir="%APP_PROFILE%"
     exit /b 0
 )
 start "" "%URL%"

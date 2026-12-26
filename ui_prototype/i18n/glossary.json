@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "categories": [
-    { "id": "stats", "icon": "📊", "zh-TW": "傳統統計與推論", "zh-CN": "传统统计与推论", "en": "Traditional Statistics" },
+    { "id": "stats", "icon": "📊", "zh-TW": "統計方法與推論", "zh-CN": "统计方法与推论", "en": "Traditional Statistics" },
     { "id": "psychometrics", "icon": "🧠", "zh-TW": "心理測量與信效度", "zh-CN": "心理测量与信效度", "en": "Psychometrics" },
     { "id": "unimodal", "icon": "🎯", "zh-TW": "單模態與行為特徵", "zh-CN": "单模态与行为特征", "en": "Unimodal & Features" },
     { "id": "multimodal", "icon": "🧬", "zh-TW": "多模態融合與防線", "zh-CN": "多模态融合与防线", "en": "Multimodal & Validity" },
@@ -909,6 +909,63 @@
         "en": "Every analysis card's Part 3 generates an APA 7 sentence grounded in real computed statistics, carried directly into Stage 5 manuscript drafting."
       },
       "related": ["anova_lmm", "bootstrap"]
+    },
+    "openscientist_falsify": {
+      "category": "research",
+      "title": {
+        "zh-TW": "OpenScientist 科學證偽與假設證據樹 (4.3)",
+        "zh-CN": "OpenScientist 科学证伪与假设证据树 (4.3)",
+        "en": "OpenScientist Falsification & Hypothesis Evidence Tree (4.3)"
+      },
+      "short": {
+        "zh-TW": "整合開源科研框架 OpenScientist 之核心嚴謹度引擎：透過真實標籤置換「陰性對照實驗」與反假設挑戰，檢驗你的研究發現是否真能抵抗偶然雜訊與捷徑偏差，並自動更新 H1–Hn 假設證據樹。",
+        "zh-CN": "整合开源科研框架 OpenScientist 之核心严谨度引擎：通过真实标签置换“阴性对照实验”与反假设挑战，检验你的研究发现是否真能抵抗偶然噪声与捷径偏差，并自动更新 H1–Hn 假设证据树。",
+        "en": "Integrates the OpenScientist scientific rigor framework: runs real label-permutation negative controls and counter-hypothesis challenges to verify whether findings survive chance noise, syncing results into the H1–Hn evidence tree."
+      },
+      "full": {
+        "zh-TW": "【工具來源與設計理念】\n本模組（階段 4.3）直接整合並改編自開源自動化科研框架 OpenScientist 的科學證偽（Falsification）與知識狀態追蹤（Knowledge State）架構，專門用來防止 AI 輔助研究陷入「只找支持證據的確認偏誤（Confirmation Bias）」與資料洩漏陷阱。\n\n【四大核心功能】\n1. 真實置換陰性對照實驗（Permutation Negative Control）：固定特徵矩陣並隨機置換目標標籤（或分組）執行 20–300 次重算，比較真實模型分數與隨機虛無分佈（Null Distribution），計算精確置換檢定 p_perm。若 p_perm < .05，證明模型學到的是真實信號而非資料洩漏或過擬合。\n2. 反假設與替代解釋挑戰（Counter-Hypothesis Audit）：強制大模型扮演嚴格審稿人，依據 master_results.json 與陰性對照結果主動提出混淆變項、樣本選擇偏差或過擬合等替代解釋。\n3. 假設證據樹同步（Hypothesis Evidence Tree）：逐條將階段 1 鎖定的 H1–Hn 標記為「支持（Supported）」、「部分支持（Partial）」或「證偽／證據不足（Refuted / Inconclusive）」，並附真實統計依據。\n4. 停止準則判定（Stopping Verdict）：綜合評估現有證據是否足以進入階段 5 論文撰寫，或建議補充特定對照實驗。\n\n【心理學與計算社會科學實務建議】\n建議在完成 4.1 數據分析後、進入階段 5 撰寫結果前執行一次 4.3 證偽檢驗；若審稿人質疑「小樣本機器學習是否過擬合」，直接附上此處的置換檢定 p_perm 即可大幅提升說服力。",
+        "zh-CN": "【工具来源与设计理念】\n本模块（阶段 4.3）直接整合并改编自开源自动化科研框架 OpenScientist 的科学证伪（Falsification）与知识状态追踪（Knowledge State）架构，专门用来防止 AI 辅助研究陷入“只找支持证据的确认偏误（Confirmation Bias）”与数据泄漏陷阱。\n\n【四大核心功能】\n1. 真实置换阴性对照实验（Permutation Negative Control）：固定特征矩阵并随机置换目标标签（或分组）执行 20–300 次重算，比较真实模型分数与随机零分布（Null Distribution），计算精确置换检定 p_perm。若 p_perm < .05，证明模型学到的是真实信号而非数据泄漏或过拟合。\n2. 反假设与替代解释挑战（Counter-Hypothesis Audit）：强制大模型扮演严格审稿人，依据 master_results.json 与阴性对照结果主动提出混淆变量、样本选择偏差或过拟合等替代解释。\n3. 假设证据树同步（Hypothesis Evidence Tree）：逐条将阶段 1 锁定的 H1–Hn 标记为“支持（Supported）”、“部分支持（Partial）”或“证伪/证据不足（Refuted / Inconclusive）”，并附真实统计依据。\n4. 停止准则判定（Stopping Verdict）：综合评估现有证据是否足以进入阶段 5 论文撰写，或建议补充特定对照实验。\n\n【心理学与计算社会科学实务建议】\n建议在完成 4.1 数据分析后、进入阶段 5 撰写结果前执行一次 4.3 证伪检验；若审稿人质疑“小样本机器学习是否过拟合”，直接附上此处的置换检定 p_perm 即可大幅提升说服力。",
+        "en": "[Origin & Architecture]\nStage 4.3 integrates the scientific falsification and knowledge-state tracking workflow from the open-source OpenScientist framework, designed to guard AI-assisted research against confirmation bias, overfitting, and data leakage.\n\n[Four Core Capabilities]\n1. Permutation Negative Control: Randomly permutes target labels (20–300 iterations) to construct an empirical null distribution and compute an exact permutation p-value (p_perm), verifying that observed predictive performance significantly exceeds chance.\n2. Counter-Hypothesis Challenge: Prompts an adversarial LLM reviewer to propose plausible confounds, shortcut features, or alternative explanations grounded in master_results.json.\n3. Hypothesis Evidence Tree: Updates each Stage 1 hypothesis (H1–Hn) with a transparent status (Supported / Partial / Refuted) linked to real computed metrics.\n4. Stopping Verdict: Advises whether empirical evidence is sufficient to proceed to Stage 5 manuscript drafting or if additional control analyses are needed."
+      },
+      "related": ["elo_hypothesis", "bootstrap", "apa7_reporting"]
+    },
+    "paperpush_audit": {
+      "category": "research",
+      "title": {
+        "zh-TW": "PaperPush 投稿前合規體檢與 .sub 打包 (5.5)",
+        "zh-CN": "PaperPush 投稿前合规体检与 .sub 打包 (5.5)",
+        "en": "PaperPush Pre-Submission Audit & .sub Bundle (5.5)"
+      },
+      "short": {
+        "zh-TW": "整合開源學術出版工具包 PaperPush：針對 90+ 頂刊與會議規範，自動掃描雙盲外洩風險、AI 寫作殘留痕跡、圖片 300 DPI 解析度，並產生標準化 .sub 投稿元數據包與無利益衝突推薦審稿人。",
+        "zh-CN": "整合开源学术出版工具包 PaperPush：针对 90+ 顶刊与会议规范，自动扫描双盲外泄风险、AI 写作残留痕迹、图片 300 DPI 分辨率，并生成标准化 .sub 投稿元数据包与无利益冲突推荐审稿人。",
+        "en": "Integrates the open-source PaperPush scientific publishing toolkit: validates manuscripts against 90+ journal/conference profiles for double-blind leaks, AI residue, 300-DPI figures, .sub metadata bundles, and conflict-free reviewers."
+      },
+      "full": {
+        "zh-TW": "【工具來源與設計理念】\n本模組（階段 5.5）整合自開源科學出版工具包「PaperPush: A Toolkit and AI Companion for Scientific Publishing」，旨在於正式上傳期刊投稿系統前完成自動化技術審查（Technical Check），大幅降低因格式疏漏、雙盲外洩或圖片模糊而遭 Desk Reject 的風險。\n\n【五大核心功能】\n1. 90+ 期刊與會議規範體檢：內建心理學、人機互動、情感計算與電腦科學等 90 餘個期刊／會議規則（如 CHB、CHI、NeurIPS、Nature 系列、APA 等），檢查字數、摘要結構與必備聲明。\n2. 雙盲匿名洩漏掃描（Double-Blind Leak Scan）：自動偵測稿件正文、頁首頁尾與超連結中是否殘留作者姓名、機構、電子郵件、本機路徑或未匿名 GitHub 網址。\n3. AI 殘留與學術用語檢查：掃描常見 AI 套話、未替換的佔位符（如 [Insert Figure X]、TODO）及排版殘留。\n4. 300 DPI 圖表品質檢核與 .sub 元數據打包：檢查專案 outputs/figures/ 圖檔解析度是否符合出版印刷標準，並一鍵自動填充與輸出標準化 .sub 投稿設定檔。\n5. 無利益衝突推薦審稿人檢索（OpenAlex）：依據論文標題與摘要自動從 OpenAlex 檢索近五年領域專家，並自動排除共同作者與同機構學者，提供可直接填入投稿系統的審稿人名單。\n\n【與 5.6 投稿全套文件的分工】\n建議先於 5.5 完成技術合規體檢與修正所有 Fail/Warn 項目，再進入 5.6 一鍵產出各出版社系統欄位（Cover Letter、Highlights、CRediT、OSF/GitHub 復現包說明）進行最終提交。",
+        "zh-CN": "【工具来源与设计理念】\n本模块（阶段 5.5）整合自开源科学出版工具包“PaperPush: A Toolkit and AI Companion for Scientific Publishing”，旨在正式上传期刊投稿系统前完成自动化技术审查（Technical Check），大幅降低因格式疏漏、双盲外泄或图片模糊而遭 Desk Reject 的风险。\n\n【五大核心功能】\n1. 90+ 期刊与会议规范体检：内置心理学、人机交互、情感计算与计算机科学等 90 余个期刊/会议规则（如 CHB、CHI、NeurIPS、Nature 系列、APA 等），检查字数、摘要结构与必备声明。\n2. 双盲匿名泄漏扫描（Double-Blind Leak Scan）：自动侦测稿件正文、页眉页脚与超链接中是否残留作者姓名、机构、电子邮件、本机路径或未匿名 GitHub 网址。\n3. AI 残留与学术用语检查：扫描常见 AI 套话、未替换的占位符（如 [Insert Figure X]、TODO）及排版残留。\n4. 300 DPI 图表品质检核与 .sub 元数据打包：检查项目 outputs/figures/ 图档分辨率是否符合出版印刷标准，并一键自动填充与输出标准化 .sub 投稿配置文件。\n5. 无利益冲突推荐审稿人检索（OpenAlex）：依据论文标题与摘要自动从 OpenAlex 检索近五年领域专家，并自动排除共同作者与同机构学者，提供可直接填入投稿系统的审稿人名单。\n\n【与 5.6 投稿全套文件的分工】\n建议先于 5.5 完成技术合规体检与修正所有 Fail/Warn 项目，再进入 5.6 一键产出各出版社系统栏位（Cover Letter、Highlights、CRediT、OSF/GitHub 复现包说明）进行最终提交。",
+        "en": "[Origin & Architecture]\nStage 5.5 integrates 'PaperPush: A Toolkit and AI Companion for Scientific Publishing', providing automated pre-submission technical screening to prevent avoidable desk rejections.\n\n[Five Core Capabilities]\n1. 90+ Venue Profiles: Validates word limits, abstract requirements, and mandatory disclosures against major psychology, HCI, affective computing, and CS venues.\n2. Double-Blind Leak Scanner: Detects author names, affiliations, emails, local file paths, or non-anonymized GitHub URLs.\n3. AI-Residue & Placeholder Audit: Flags unresolved placeholders ([Insert Figure X], TODO) and overused AI prose markers.\n4. 300-DPI Figure Check & .sub Metadata Bundle: Verifies figure resolution in outputs/figures/ and exports a structured .sub metadata file.\n5. Conflict-Free Reviewer Finder (OpenAlex): Queries OpenAlex using your title and abstract while excluding co-authors to suggest qualified, non-conflicted reviewers."
+      },
+      "related": ["apa7_reporting", "openscientist_falsify"]
+    },
+    "micro_expression": {
+      "category": "unimodal",
+      "title": {
+        "zh-TW": "微表情識別 (Micro-Expression Recognition)",
+        "zh-CN": "微表情识别 (Micro-Expression Recognition)",
+        "en": "Micro-Expression Recognition & Spotting"
+      },
+      "short": {
+        "zh-TW": "偵測持續時間極短（40–500 毫秒）且難以自主壓抑的瞬間面部肌肉微動作，透過光流應變（Optical Strain）與起始–峰值–消退（Onset–Apex–Offset）捕捉真實潛在情緒。",
+        "zh-CN": "侦测持续时间极短（40–500 毫秒）且难以自主压抑的瞬间面部肌肉微动作，通过光流应变（Optical Strain）与起始–峰值–消退（Onset–Apex–Offset）捕捉真实潜在情绪。",
+        "en": "Spots involuntary, ultra-brief (40–500 ms) facial muscle movements via dense optical flow, optical strain, and onset–apex–offset dynamics to uncover concealed or suppressed emotions."
+      },
+      "full": {
+        "zh-TW": "【心理學意義】\n與一般持續 0.5–4 秒的宏表情（Macro-Expression）不同，微表情（Ekman & Friesen, 1969）僅持續 40–500 毫秒，常出現於個體試圖壓抑、掩飾或偽裝真實情緒的瞬間，廣泛應用於情感計算、臨床心理評估、面談壓力偵測與高風險情境研判。\n\n【本系統實算演算法（CASME II / SAMM 標準思路）】\n1. 人臉對齊與全域頭部去運動（Median Flow Subtraction）：自動定位人臉並扣除頭部整體平移，純化細微面部肌肉位移。\n2. 密集光流與光流應變（Farneback Dense Optical Flow & Optical Strain）：計算眉額區（AU1/2/4）、眼頰區（AU6/9）與口鼻區（AU12/15/20）的像素位移與形變應變率。\n3. 起始–峰值–消退偵測（Onset–Apex–Offset Spotting）：自動標記持續 ≤ 500 ms 的瞬態高能波峰，萃取 18 項微表情指標（出現次數、每分鐘頻率、平均持續毫秒數、峰值應變、上下臉比例、左右半臉不對稱性與壓抑衰減指數）匯出至 micro_expression_features.csv，並可接入多模態融合。",
+        "zh-CN": "【心理学意义】\n与一般持续 0.5–4 秒的宏表情（Macro-Expression）不同，微表情（Ekman & Friesen, 1969）仅持续 40–500 毫秒，常出现于个体试图压抑、掩饰或伪装真实情绪的瞬间，广泛应用于情感计算、临床心理评估与访谈压力侦测。\n\n【本系统实算算法（CASME II / SAMM 标准思路）】\n1. 人脸对齐与全域头部去运动：自动定位人脸并扣除头部整体平移，纯化细微面部肌肉位移。\n2. 密集光流与光流应变（Farneback Optical Flow & Optical Strain）：计算眉额区、眼颊区与口鼻区的像素位移与形变应变率。\n3. 起始–峰值–消退侦测（Onset–Apex–Offset Spotting）：自动标记持续 ≤ 500 ms 的瞬态波峰，萃取 18 项微表情指标导出至 micro_expression_features.csv，并可接入多模态融合。",
+        "en": "[Psychological Basis]\nUnlike macro-expressions (0.5–4 s), micro-expressions (Ekman & Friesen, 1969) last only 40–500 ms and occur involuntarily when individuals conceal or suppress true feelings.\n\n[Computational Pipeline]\n1. Face ROI alignment with global head-motion subtraction.\n2. Farneback dense optical flow & optical strain across Upper (Brow), Mid (Eye/Cheek), and Lower (Mouth) FACS regions.\n3. Automatic Onset–Apex–Offset spotting (<= 500 ms) extracting 18 features (burst count, rate/min, duration ms, peak strain, upper/lower ratio, left-right hemiface asymmetry, suppression index) exported to micro_expression_features.csv for univariate & multimodal analysis."
+      },
+      "related": ["au12", "au06", "au04"]
     }
   }
 }

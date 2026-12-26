@@ -44,7 +44,7 @@
     <button class="btn btn-outline btn-sm" onclick="openGlossaryModal()" title="開啟多語言專有名詞與多模態特徵百科全書">📚 百科</button>
     <button class="btn btn-outline btn-sm" data-i18n="top.logs" onclick="openActivityLogModal()" title="查看與匯出完整操作日誌 (Audit Log)">📜 操作紀錄</button>
     <button class="btn btn-outline btn-sm" onclick="openFeedbackModal()" title="回報錯誤或提出功能建議（自動脫敏診斷包＋騰訊問卷直連）">🐞 回報 / 建議</button>
-    <button class="btn btn-ghost btn-sm" data-i18n="top.reload" onclick="location.reload()" title="重新整理最新介面（等同 Ctrl+F5）">🔄 重整</button>
+    <button class="btn btn-ghost btn-sm" data-i18n="top.reload" onclick="if(window.reloadFreshFromDisk){reloadFreshFromDisk();}else{location.reload();}" title="從磁碟同步最新專案資料並重新整理介面">🔄 重整</button>
     <button class="btn btn-teal btn-sm" data-i18n="top.import_json" onclick="document.getElementById('importStateInput').click()">📂 匯入 JSON</button>
     <input id="importStateInput" type="file" accept=".json" style="display:none;" onchange="importProjectJSON(event)" />
     <button class="btn btn-success btn-sm" data-i18n="top.export_proj" onclick="exportProjectJSON()">💾 匯出專案</button>
@@ -99,6 +99,7 @@
         <button class="sub-tab" data-tab="paths" onclick="switchSettingsTab('paths')">3. 路徑與資料治理</button>
         <button class="sub-tab" data-tab="datasets" onclick="switchSettingsTab('datasets')">4. 共用資料集總庫</button>
         <button class="sub-tab" data-tab="defaults" onclick="switchSettingsTab('defaults')">5. 研究、作圖與寫作偏好</button>
+        <button class="sub-tab" data-tab="writing_style" onclick="switchSettingsTab('writing_style')">6. ✍️ 個人化撰寫風格 (Skill)</button>
       </div>
       <div id="settingsContent"></div>
     </div>
@@ -193,6 +194,7 @@
 <script src="psychai_i18n.js"></script>
 <script src="psychai_glossary.js"></script>
 <script src="psychai_extensions.js"></script>
+<script src="psychai_stage_registry.js"></script>
 <script src="psychai_app.js"></script>
 </body>
 </html>

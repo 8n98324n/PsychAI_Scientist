@@ -1,7 +1,7 @@
 [project]
-name = "psychai-research-assistant"
+name = "psychai-scientist"
 version = "1.0.0"
-description = "PsychAI Research Assistant (PsychAI RA) — End-to-End Multimodal Psychology & Affective Computing Research Workbench"
+description = "PsychAI Scientist — End-to-End Multimodal Psychology & Affective Computing Research Workbench"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
@@ -11,6 +11,7 @@ dependencies = [
     "scikit-learn>=1.4",
     "statsmodels>=0.14",
     "matplotlib>=3.8",
+    "plotly>=5.18",
     "seaborn>=0.13",
     "pillow>=10.0",
     "imageio>=2.34",

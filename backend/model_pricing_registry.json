@@ -5,7 +5,7 @@
   "usdToCny": 7.25,
   "note": "依各官方 API 定價表（每百萬 Token，USD）整理；CLI 訂閱制、本地開源模型與本機 Python/R (psychai) 皆為 $0.00。",
   "localTools": {
-    "psychai_stats": { "name": "psychai 傳統統計 (Python/scipy/statsmodels)", "usd": 0.0, "note": "本機確定性計算 $0.00" },
+    "psychai_stats": { "name": "psychai 統計方法 (Python/scipy/statsmodels)", "usd": 0.0, "note": "本機確定性計算 $0.00" },
     "psychai_unimodal": { "name": "psychai 單模態特徵提取 (MediaPipe/openSMILE/librosa/rPPG)", "usd": 0.0, "note": "本機確定性特徵提取 $0.00" },
     "psychai_multimodal_fusion": { "name": "psychai 多模態特徵融合 (Early/Late/PCA)", "usd": 0.0, "note": "本機特徵融合 $0.00" },
     "psychai_ml": { "name": "psychai 機器學習 (scikit-learn/XGBoost/PyTorch)", "usd": 0.0, "note": "本機 / SSH GPU 訓練 $0.00" },

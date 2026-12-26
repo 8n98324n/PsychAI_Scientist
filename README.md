@@ -29,8 +29,8 @@ No Python, Conda, Git, or terminal commands required — everything runs in an i
 
 1. Click **`Code` → `Download ZIP`** on GitHub and unzip it anywhere on your computer.
 2. Double-click the launcher for your OS:
-   - **Windows**: double-click **`Start_PsychAI_RA.bat`**
-   - **Apple macOS (Apple Silicon & Intel)**: double-click **`Start_PsychAI_RA.command`** *(if macOS shows an unverified-developer warning on first run, right-click → **Open** once)*
+   - **Windows**: double-click **`Start_PsychAI_Scientist.bat`**
+   - **Apple macOS (Apple Silicon & Intel)**: double-click **`Start_PsychAI_Scientist.command`** *(if macOS shows an unverified-developer warning on first run, right-click → **Open** once)*
 3. On first launch, the launcher automatically downloads the lightweight `uv` engine, creates a portable Python 3.12 environment with precompiled packages (`dlib-bin`, MediaPipe, OpenSMILE, SciPy), fetches the `psychai` library and pre-trained models, and opens **`http://127.0.0.1:8767`** in your browser (~1–2 min first time; **~3 seconds** on subsequent launches).
 
 ### Option 2: Developer / Existing Python Environment

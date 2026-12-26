@@ -6,7 +6,7 @@ using System.Net;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace PsychAIResearchAssistant
+namespace PsychAIScientist
 {
     static class Program
     {
@@ -173,14 +173,11 @@ namespace PsychAIResearchAssistant
                     {
                         string wslDataDir = ToWslPath(dataDir);
                         if (string.IsNullOrEmpty(wslDataDir)) wslDataDir = dataDir;
-                        envPrefix = "PSYCHAI_DATA_DIR=\"" + wslDataDir + "\" ";
+                        envPrefix = "export PSYCHAI_DATA_DIR=\"" + wslDataDir + "\"; ";
                     }
-                    string pyExpr = string.IsNullOrEmpty(customWslPy)
-                        ? "python3"
-                        : "if [ -x \"" + customWslPy + "\" ]; then \"" + customWslPy + "\"";
                     string cmd = string.IsNullOrEmpty(customWslPy)
                         ? "bash -lc '" + envPrefix + "python3 \"" + wslPath + "\"'"
-                        : "bash -lc '" + envPrefix + pyExpr + " \"" + wslPath + "\"; else " + envPrefix + "python3 \"" + wslPath + "\"; fi'";
+                        : "bash -lc '" + envPrefix + "if [ -x \"" + customWslPy + "\" ]; then \"" + customWslPy + "\" \"" + wslPath + "\"; else python3 \"" + wslPath + "\"; fi'";
                     if (TrySpawn(wslExe, cmd, appDir, dataDir)) return true;
                 }
             }
@@ -263,7 +260,7 @@ namespace PsychAIResearchAssistant
                 {
                     ProcessStartInfo psi = new ProcessStartInfo();
                     psi.FileName = browser;
-                    psi.Arguments = "--app=\"" + ServerUrl + "\" --window-size=1480,940 --user-data-dir=\"" + profileDir + "\"";
+                    psi.Arguments = "--app=\"" + ServerUrl + "\" --window-size=1480,940 --disable-extensions --no-first-run --no-default-browser-check --user-data-dir=\"" + profileDir + "\"";
                     psi.UseShellExecute = true;
                     Process.Start(psi);
                     return;

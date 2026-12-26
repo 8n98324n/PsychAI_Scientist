@@ -171,7 +171,7 @@ flowchart LR
 ### 3.2 工作區目錄結構（`PsychAI Scientist/`）
 ```text
 PsychAI Scientist/
-├── start_psychai.bat              # Windows 一鍵啟動腳本（啟動 FastAPI 並自動開啟瀏覽器）
+├── start_psychai_scientist.bat              # Windows 一鍵啟動腳本（啟動 FastAPI 並自動開啟瀏覽器）
 ├── requirements.txt
 ├── docs/
 │   └── 00_PsychAI_System_Design.md # 本系統架構設計書
@@ -219,7 +219,7 @@ PsychAI Scientist/
 
 | 階段 | 目標交付 | 驗收標準 |
 | :--- | :--- | :--- |
-| **Phase 1：骨架與體驗落地（MVP Shell）** | 搭好 FastAPI 後端 + 完整復刻 `blind_coding_app.html` 手感的前端 6 階段外殼、`project_state.json` 存取、`preflight_router` 算力燈號與 `RESOURCE_CATALOG` 瀏覽器 | 雙擊 `start_psychai.bat` 即開啟 `http://127.0.0.1:8767`，可建立專案、切換 6 階段、看到各伺服器即時連線狀態與現有數據集清單 |
+| **Phase 1：骨架與體驗落地（MVP Shell）** | 搭好 FastAPI 後端 + 完整復刻 `blind_coding_app.html` 手感的前端 6 階段外殼、`project_state.json` 存取、`preflight_router` 算力燈號與 `RESOURCE_CATALOG` 瀏覽器 | 雙擊 `start_psychai_scientist.bat` 即開啟 `http://127.0.0.1:8767`，可建立專案、切換 6 階段、看到各伺服器即時連線狀態與現有數據集清單 |
 | **Phase 2：多模態核心引擎（`b766ec5e` 移植）** | 將 `LLM-043` 的 `psychai` 套件與 V4（`Exp 1–9`, `Head-FT`, `Qwen2.5-Omni`, 效度防線）模組化接入 Stage 4，並打通 Stage 3 公開數據統計 | 在網頁上勾選 1 個現有數據集（如 `RLTD` 或 `Moral_Elevation` 子集）＋ 勾選 `Exp 1–4` / `Head-FT`，能透過 SSE 看即時進度並產出 `master_results.json` |
 | **Phase 3：可視化工作室與標註套件生成器** | 接入 Stage 5（Python 300 DPI 統計圖 ＋ `fig_icons.py` 向量架構圖 ＋ 即時調參預覽 ＋ `.ipynb` 自動生成）與 Stage 2（OSF 預註冊 ＋ 客製 `blind_coding_app.html` 生成） | 點一下就能在左欄即時預覽並微調 300 DPI 論文圖表，且一鍵生成的 `.ipynb` 經 `nbconvert --execute` 零報錯通過 |
 | **Phase 4：文獻、論文撰寫與五模型聯審閉環** | 接入 Stage 1（中央文獻庫＋OA自動下載＋假設閘門）與 Stage 6（數據綁定成稿、去 AI 化、Word COM 修訂版、五模型聯審控制台、Q1 期刊篩選） | 從單一研究主題跑完 6 階段，一鍵匯出 `.docx`（含修訂版）/`.pdf`/`.md` ＋ 完整 `github_reproduction_package/` |
