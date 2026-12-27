@@ -139,10 +139,20 @@ PsychAI Scientist 提供 **三种方式** 快速获取与挂载研究数据（�
 
 若您在研究、软件或学术论文中使用 PsychAI Scientist，请引用以下文献（也可直接点击 GitHub 右侧的 **“Cite this repository”** 或参考 [`CITATION.cff`](./CITATION.cff)）：
 
-> Liu, I., Zhong, Q., Lin, L., Qiu, T., Lu, B., Kao, M.-H., & Ni, S. (2026). Addressing the psychological small-sample problem with multimodal large language models: Evidence from moral emotion recognition studies. *PsyArXiv*. https://doi.org/10.31234/wzffu_v1
+1. Liu, I. (2026). PsychAI: An open-source data science toolkit for psychology researchers. *PsyArXiv*. https://doi.org/10.31234/sftna
+2. Liu, I., Zhong, Q., Lin, L., Qiu, T., Lu, B., Kao, M.-H., & Ni, S. (2026). Addressing the psychological small-sample problem with multimodal large language models: Evidence from moral emotion recognition studies. *PsyArXiv*. https://doi.org/10.31234/wzffu_v1
 
 ```bibtex
-@article{liu2026psychai,
+@article{liu2026psychai_toolkit,
+  author  = {Liu, Ivan},
+  title   = {PsychAI: An Open-Source Data Science Toolkit for Psychology Researchers},
+  journal = {PsyArXiv},
+  year    = {2026},
+  doi     = {10.31234/sftna},
+  url     = {https://doi.org/10.31234/sftna}
+}
+
+@article{liu2026psychai_mllm,
   author  = {Liu, Ivan and Zhong, Qi and Lin, Lufeng and Qiu, Tong and Lu, Bin and Kao, Ming-Hung and Ni, Shiguang},
   title   = {Addressing the Psychological Small-Sample Problem with Multimodal Large Language Models: Evidence from Moral Emotion Recognition Studies},
   journal = {PsyArXiv},
