@@ -56,9 +56,23 @@ python backend/server.py
 
 PsychAI Scientist supports four flexible ways to connect Large Language Models. You can mix and match them in `⚙ Settings` → `1. Model Connection Pool`, then assign models to specific roles (Literature, Analysis, Drafting, Review) in `2. Task Role Assignment`.
 
-### Method 1: Local Free Offline Models via Ollama (Recommended for Privacy & Zero Cost)
+### Method 1: Cloud API Keys (Recommended — Fastest Setup & Highest Reasoning Quality)
 
-Best for IRB-protected human-subject data, offline environments, or zero API cost:
+Supported out of the box: Google Gemini, OpenAI, Anthropic Claude, DeepSeek, Alibaba DashScope (Qwen), Moonshot Kimi, Zhipu GLM, Volcengine Doubao, SiliconFlow, MiniMax, ModelScope, and any OpenAI-compatible API.
+
+1. Obtain an API key from your preferred provider.
+2. Open `⚙ Settings` → `1. Model Connection Pool`, choose the provider preset, paste your API key, and click `Test Connection`.
+3. All keys are saved strictly locally in `<PSYCHAI_DATA_DIR>/config/secrets.env` and are never written into project exports or Git repositories.
+
+### Method 2: Subscription CLI Agents (No Separate API Billing)
+
+If you already subscribe to coding/research CLI tools, you can route tasks through them directly without separate API billing:
+- Supported CLIs: Claude Code (`claude`), Codex CLI (`codex`), Antigravity CLI (`agy`), OpenCode (`opencode`), Qwen Code (`qwen`), Kimi CLI (`kimi`), ZCode (`zcode`), and CodeBuddy (`codebuddy`).
+- Install the CLI globally, complete one-time login in your terminal, and enable the corresponding CLI preset in `⚙ Settings` → `1. Model Connection Pool`.
+
+### Method 3: Local Free Offline Models via Ollama (For IRB Privacy & Offline Use)
+
+Best for IRB-protected human-subject data, air-gapped offline environments, or zero API cost:
 
 1. Download and install Ollama from https://ollama.com/download (Windows, macOS, or Linux).
 2. Open a terminal and pull a model that fits your GPU VRAM or system RAM:
@@ -77,20 +91,6 @@ Best for IRB-protected human-subject data, offline environments, or zero API cos
    ```
 3. Verify the local service is running (`ollama list` — Ollama listens on `http://127.0.0.1:11434/v1` by default).
 4. In PsychAI Scientist, open `⚙ Settings` → `1. Model Connection Pool`, enable the local Ollama entry, and click `Test Connection`. You can also click `Air-Gap Privacy Mode` in the top bar to hard-block all external cloud traffic.
-
-### Method 2: Cloud API Keys (Fastest Setup & Highest Reasoning Quality)
-
-Supported out of the box: Google Gemini, OpenAI, Anthropic Claude, DeepSeek, Alibaba DashScope (Qwen), Moonshot Kimi, Zhipu GLM, Volcengine Doubao, SiliconFlow, MiniMax, ModelScope, and any OpenAI-compatible API.
-
-1. Obtain an API key from your preferred provider.
-2. Open `⚙ Settings` → `1. Model Connection Pool`, choose the provider preset, paste your API key, and click `Test Connection`.
-3. All keys are saved strictly locally in `<PSYCHAI_DATA_DIR>/config/secrets.env` and are never written into project exports or Git repositories.
-
-### Method 3: Subscription CLI Agents (No Separate API Billing)
-
-If you already subscribe to coding/research CLI tools, you can route tasks through them directly:
-- Supported CLIs: Claude Code (`claude`), Codex CLI (`codex`), Antigravity CLI (`agy`), OpenCode (`opencode`), Qwen Code (`qwen`), Kimi CLI (`kimi`), ZCode (`zcode`), and CodeBuddy (`codebuddy`).
-- Install the CLI globally, complete one-time login in your terminal, and enable the corresponding CLI preset in `⚙ Settings` → `1. Model Connection Pool`.
 
 ### Method 4: Remote Lab GPU Server (SSH Tunnel / vLLM / Remote Ollama)
 

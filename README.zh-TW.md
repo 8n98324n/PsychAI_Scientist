@@ -89,7 +89,19 @@ python backend/server.py
 
 PsychAI Scientist 支援四種大模型接入方式，可於右上角 `⚙ 設定` → `1. 模型連線池` 自由混搭，再到 `2. 任務角色指派` 為文獻、分析、寫作與審稿分別指定模型：
 
-#### 方式 1：本機免費離線模型 Ollama（隱私保護與零費用首選）
+#### 方式 1：雲端 API Key（最推薦：免高階顯示卡、設定最快、推理與寫作能力最強）
+
+內建支援：OpenAI、Google Gemini、Anthropic Claude、DeepSeek、阿里雲百煉（Qwen）、月之暗面 Kimi、智譜 GLM、字節豆包、硅基流動、MiniMax、魔搭 ModelScope 及任何 OpenAI 相容端點。
+
+1. 至所選模型平台申請 API Key。
+2. 於 `⚙ 設定` → `1. 模型連線池` 選擇對應廠商範本、貼上 API Key 並點擊「測試連線」。
+3. 所有金鑰僅儲存於本機 `<PSYCHAI_DATA_DIR>/config/secrets.env`，絕不會寫入專案匯出檔或 Git 倉庫。
+
+#### 方式 2：訂閱制 CLI 代理（直接沿用既有訂閱，免額外 API 計費）
+
+支援：Claude Code（`claude`）、Codex CLI（`codex`）、Antigravity CLI（`agy`）、OpenCode（`opencode`）、Qwen Code（`qwen`）、Kimi CLI（`kimi`）、ZCode（`zcode`）、CodeBuddy（`codebuddy`）。先於本機終端安裝並完成一次登入，再於 `⚙ 設定` → `1. 模型連線池` 啟用對應 CLI 範本即可。
+
+#### 方式 3：本機免費離線模型 Ollama（適合 IRB 隱私保護與離線環境）
 
 適合受 IRB 保護的真人受試者資料、斷網環境或零 API 費用試用：
 
@@ -110,18 +122,6 @@ PsychAI Scientist 支援四種大模型接入方式，可於右上角 `⚙ 設�
    ```
 3. 確認服務已啟動（執行 `ollama list`，預設監聽 `http://127.0.0.1:11434/v1`；Windows 桌面啟動器亦會自動拉起 Ollama）。
 4. 回到介面 `⚙ 設定` → `1. 模型連線池` 啟用本機 Ollama 並點擊「測試連線」。若處理敏感臨床數據，可開啟頂部「氣隙離線隱私模式」硬性阻斷所有雲端外連。
-
-#### 方式 2：雲端 API Key（免高階顯示卡、推理與寫作能力最強）
-
-內建支援：OpenAI、Google Gemini、Anthropic Claude、DeepSeek、阿里雲百煉（Qwen）、月之暗面 Kimi、智譜 GLM、字節豆包、硅基流動、MiniMax、魔搭 ModelScope 及任何 OpenAI 相容端點。
-
-1. 至所選模型平台申請 API Key。
-2. 於 `⚙ 設定` → `1. 模型連線池` 選擇對應廠商範本、貼上 API Key 並點擊「測試連線」。
-3. 所有金鑰僅儲存於本機 `<PSYCHAI_DATA_DIR>/config/secrets.env`，絕不會寫入專案匯出檔或 Git 倉庫。
-
-#### 方式 3：訂閱制 CLI 代理（直接沿用既有訂閱，免額外 API 計費）
-
-支援：Claude Code（`claude`）、Codex CLI（`codex`）、Antigravity CLI（`agy`）、OpenCode（`opencode`）、Qwen Code（`qwen`）、Kimi CLI（`kimi`）、ZCode（`zcode`）、CodeBuddy（`codebuddy`）。先於本機終端安裝並完成一次登入，再於 `⚙ 設定` → `1. 模型連線池` 啟用對應 CLI 範本即可。
 
 #### 方式 4：遠端實驗室 GPU 伺服器（SSH 隧道 / vLLM / 遠端 Ollama）
 
