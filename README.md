@@ -1,25 +1,27 @@
+<div align="right"><sub>Version: <b>v1.0.0</b> · Last Updated: <b>2026-12-27</b></sub></div>
+
 <div align="center">
 
 # PsychAI Scientist
 
-**A Library-First, Human-in-the-Loop, and Privacy-Auditable AI Research Workbench for Behavioral Science**
+A Library-First, Human-in-the-Loop, and Privacy-Auditable AI Research Workbench for Behavioral Science
 
-**English** | [繁體中文](./README.zh-TW.md) | [简体中文](./README.zh-CN.md)
+English | [繁體中文](./README.zh-TW.md) | [简体中文](./README.zh-CN.md)
 
 </div>
 
 ---
 
-PsychAI Scientist is an open-source, local-first, multi-language (**English / 繁體中文 / 简体中文**) desktop and web research workbench for psychology, behavioral science, and computational social science.
+PsychAI Scientist is an open-source, local-first, multi-language (English / 繁體中文 / 简体中文) desktop and web research workbench for psychology, behavioral science, and computational social science. This project is developed by **Prof. Shiqun Liu (Ivan Liu)**, Artificial Intelligence and Positive Psychology Research Group, Bay Area School of Applied Psychology, Beijing Normal University ([Personal Webpage](https://basaps.bnu.edu.cn/szdw/zrjs/fg/ae50d47a263f4df38ab9fb3bac33f336.htm)).
 
-Built on a **Library-First Architecture**, it delegates all deterministic multimodal feature extraction, statistics, psychometrics, machine learning, and modality-routed LLM inference directly to the standalone [`psychai`](https://github.com/8n98324n/psychai) Python library — preventing ad-hoc LLM script hallucinations while providing a zero-code, low-cognitive-load split-pane workbench.
+Built on a Library-First Architecture, it delegates all deterministic multimodal feature extraction, statistics, psychometrics, machine learning, and modality-routed LLM inference directly to the standalone [`psychai`](https://github.com/8n98324n/psychai) Python library — preventing ad-hoc LLM script hallucinations while providing a zero-code, low-cognitive-load split-pane workbench.
 
 ## Key Capabilities
 
-- **5-Stage Empirical Pipeline + Multi-Track Workspace**: Brainstorming & Intro Drafting → Experimental Design & OSF Preregistration → Cross-Node Data Collection & 4-Platform Acquisition (HuggingFace, Zenodo, OSF, Kaggle) → Six-Toolbox Analysis delegated to `psychai` → Data-Chained Manuscript Drafting & Multi-Model Anti-StatTheater Review, plus **PRISMA Systematic Review**, **BabelDOC Bilingual PDF Reader**, and **Peer-Review Rebuttal Console**.
-- **Mid-Stage Entry & Direct Local Folder Binding**: Start a project directly from Stage 3 or Stage 4 and bind an existing local experiment folder without duplicating large raw media files.
-- **Hybrid Multi-Provider Model Router & Hard Air-Gap Privacy Lock**: Unified routing across Cloud APIs, Subscription CLIs, Local Offline GPU (Ollama), and Remote SSH nodes, with a server-enforced **Air-Gap Privacy Lock** blocking all external egress for IRB-protected human data.
-- **Dual-Track Persistent Activity & Audit Log**: Automatically records UI interactions, API durations (ms), and error traces into JSONL/Markdown audit logs with recursive redaction of all API keys, secrets, tokens, and base64 payloads.
+- 5-Stage Empirical Pipeline + Multi-Track Workspace: Brainstorming & Intro Drafting → Experimental Design & OSF Preregistration → Cross-Node Data Collection & 4-Platform Acquisition (HuggingFace, Zenodo, OSF, Kaggle) → Six-Toolbox Analysis delegated to `psychai` → Data-Chained Manuscript Drafting & Multi-Model Anti-StatTheater Review, plus PRISMA Systematic Review, BabelDOC Bilingual PDF Reader, and Peer-Review Rebuttal Console.
+- Mid-Stage Entry & Direct Local Folder Binding: Start a project directly from Stage 3 or Stage 4 and bind an existing local experiment folder without duplicating large raw media files.
+- Hybrid Multi-Provider Model Router & Hard Air-Gap Privacy Lock: Unified routing across Cloud APIs, Subscription CLIs, Local Offline GPU (Ollama), and Remote SSH nodes, with a server-enforced Air-Gap Privacy Lock blocking all external egress for IRB-protected human data.
+- Dual-Track Persistent Activity & Audit Log: Automatically records UI interactions, API durations (ms), and error traces into JSONL/Markdown audit logs with recursive redaction of all API keys, secrets, tokens, and base64 payloads.
 
 ## Quick Start
 
@@ -27,11 +29,11 @@ Built on a **Library-First Architecture**, it delegates all deterministic multim
 
 No Python, Conda, Git, or terminal commands required — everything runs in an isolated `.runtime/` folder inside this directory (delete the folder to uninstall cleanly):
 
-1. Click **`Code` → `Download ZIP`** on GitHub and unzip it anywhere on your computer.
+1. Click `Code` → `Download ZIP` on GitHub and unzip it anywhere on your computer.
 2. Double-click the launcher for your OS:
-   - **Windows**: double-click **`Start_PsychAI_Scientist.bat`**
-   - **Apple macOS (Apple Silicon & Intel)**: double-click **`Start_PsychAI_Scientist.command`** *(if macOS shows an unverified-developer warning on first run, right-click → **Open** once)*
-3. On first launch, the launcher automatically downloads the lightweight `uv` engine, creates a portable Python 3.12 environment with precompiled packages (`dlib-bin`, MediaPipe, OpenSMILE, SciPy), fetches the `psychai` library and pre-trained models, and opens **`http://127.0.0.1:8767`** in your browser (~1–2 min first time; **~3 seconds** on subsequent launches).
+   - Windows: double-click `Start_PsychAI_Scientist.bat`
+   - Apple macOS (Apple Silicon & Intel): double-click `Start_PsychAI_Scientist.command` *(if macOS shows an unverified-developer warning on first run, right-click → Open once)*
+3. On first launch, the launcher automatically downloads the lightweight `uv` engine, creates a portable Python 3.12 environment with precompiled packages (`dlib-bin`, MediaPipe, OpenSMILE, SciPy), fetches the `psychai` library and pre-trained models, and opens `http://127.0.0.1:8767` in your browser (~1–2 min first time; ~3 seconds on subsequent launches).
 
 ### Option 2: Developer / Existing Python Environment
 
@@ -47,6 +49,55 @@ python backend/server.py
 # Open http://127.0.0.1:8767
 ```
 
+## Large Language Model (LLM / MLLM) Installation & Setup
+
+PsychAI Scientist supports four flexible ways to connect Large Language Models. You can mix and match them in `⚙ Settings` → `1. Model Connection Pool`, then assign models to specific roles (Literature, Analysis, Drafting, Review) in `2. Task Role Assignment`.
+
+### Method 1: Local Free Offline Models via Ollama (Recommended for Privacy & Zero Cost)
+
+Best for IRB-protected human-subject data, offline environments, or zero API cost:
+
+1. Download and install Ollama from https://ollama.com/download (Windows, macOS, or Linux).
+2. Open a terminal and pull a model that fits your GPU VRAM or system RAM:
+   ```bash
+   # Lightweight general model (8 GB VRAM / 16 GB RAM)
+   ollama pull qwen2.5:7b
+
+   # Balanced academic writing & reasoning model (12–16 GB VRAM)
+   ollama pull qwen2.5:14b
+
+   # High-accuracy reasoning model (24 GB+ VRAM, e.g. RTX 3090 / 4090 / 5090 or Apple Silicon 32 GB+)
+   ollama pull qwen2.5:32b
+
+   # Multimodal vision-language model (for figure & facial image analysis)
+   ollama pull qwen2.5vl:7b
+   ```
+3. Verify the local service is running (`ollama list` — Ollama listens on `http://127.0.0.1:11434/v1` by default).
+4. In PsychAI Scientist, open `⚙ Settings` → `1. Model Connection Pool`, enable the local Ollama entry, and click `Test Connection`. You can also click `Air-Gap Privacy Mode` in the top bar to hard-block all external cloud traffic.
+
+### Method 2: Cloud API Keys (Fastest Setup & Highest Reasoning Quality)
+
+Supported out of the box: Google Gemini, OpenAI, Anthropic Claude, DeepSeek, Alibaba DashScope (Qwen), Moonshot Kimi, Zhipu GLM, Volcengine Doubao, SiliconFlow, MiniMax, ModelScope, and any OpenAI-compatible API.
+
+1. Obtain an API key from your preferred provider.
+2. Open `⚙ Settings` → `1. Model Connection Pool`, choose the provider preset, paste your API key, and click `Test Connection`.
+3. All keys are saved strictly locally in `<PSYCHAI_DATA_DIR>/config/secrets.env` and are never written into project exports or Git repositories.
+
+### Method 3: Subscription CLI Agents (No Separate API Billing)
+
+If you already subscribe to coding/research CLI tools, you can route tasks through them directly:
+- Supported CLIs: Claude Code (`claude`), Codex CLI (`codex`), Antigravity CLI (`agy`), OpenCode (`opencode`), Qwen Code (`qwen`), Kimi CLI (`kimi`), ZCode (`zcode`), and CodeBuddy (`codebuddy`).
+- Install the CLI globally, complete one-time login in your terminal, and enable the corresponding CLI preset in `⚙ Settings` → `1. Model Connection Pool`.
+
+### Method 4: Remote Lab GPU Server (SSH Tunnel / vLLM / Remote Ollama)
+
+To run large open-weight models (32B–72B) hosted on a university or lab GPU server:
+```bash
+# Forward the remote Ollama (11434) or vLLM (8000) port to localhost
+ssh -N -L 11434:127.0.0.1:11434 user@your-lab-gpu-server
+```
+Then connect to `http://127.0.0.1:11434/v1` (or configure the SSH node directly in `⚙ Settings` → `1. Model Connection Pool`).
+
 ## Repository Structure
 
 - `backend/` — Zero-dependency local HTTP server (85 REST API endpoints), unified multi-LLM router, scoped ReAct agent, 4-platform dataset acquirer, BabelDOC layout extractor, and thin bridges to `psychai`
@@ -56,12 +107,11 @@ python backend/server.py
 - `desktop/` & `*.bat`/`*.vbs` — Windows desktop launcher scripts
 - `docs/` — Architecture & design documentation
 
-
 ## License & Citation
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [`LICENSE`](./LICENSE) for full terms.
+This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0) — see [`LICENSE`](./LICENSE) for full terms.
 
-If you use PsychAI Scientist in your research, software, or publications, please cite the following papers (also available via GitHub's **"Cite this repository"** button / [`CITATION.cff`](./CITATION.cff)):
+If you use PsychAI Scientist in your research, software, or publications, please cite the following papers (also available via GitHub's "Cite this repository" button / [`CITATION.cff`](./CITATION.cff)):
 
 1. Liu, I. (2026). PsychAI: An open-source data science toolkit for psychology researchers. *PsyArXiv*. https://doi.org/10.31234/sftna
 2. Liu, I., Zhong, Q., Lin, L., Qiu, T., Lu, B., Kao, M.-H., & Ni, S. (2026). Addressing the psychological small-sample problem with multimodal large language models: Evidence from moral emotion recognition studies. *PsyArXiv*. https://doi.org/10.31234/wzffu_v1

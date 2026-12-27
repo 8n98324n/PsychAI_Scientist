@@ -1,38 +1,40 @@
+<div align="right"><sub>版本：<b>v1.0.0</b> · 最后更新：<b>2026-12-27</b></sub></div>
+
 <div align="center">
 
 # PsychAI Scientist
 
-**基于函数库优先架构、人机协同与隐私稽核治理的行为科学端到端人工智能科研工作台**
+基于函数库优先架构、人机协同与隐私稽核治理的行为科学端到端人工智能科研工作台
 
-[English](./README.md) | [繁體中文](./README.zh-TW.md) | **简体中文**
+[English](./README.md) | [繁體中文](./README.zh-TW.md) | 简体中文
 
 </div>
 
 ---
 
-PsychAI Scientist 是一套开源、本地优先、原生支持三语切换（**English / 繁體中文 / 简体中文**）的桌面与网页端科研工作台，专为心理学、情感计算、行为科学与计算社会科学研究者打造。
+PsychAI Scientist 是一套开源、本地优先、原生支持三语切换（English / 繁體中文 / 简体中文）的桌面与网页端科研工作台，专为心理学、情感计算、行为科学与计算社会科学研究者打造。本项目由北京师范大学湾区应用心理学院人工智能与积极心理课题组刘世群老师（[个人网页](https://basaps.bnu.edu.cn/szdw/zrjs/fg/ae50d47a263f4df38ab9fb3bac33f336.htm)）制作。
 
-本系统采用**函数库优先解耦架构（Library-First Architecture）**，将所有确定性多模态特征提取、统计方法、心理测量、机器学习、自然语言处理与计算机视觉流程全数委派予独立开源的 [`psychai`](https://github.com/8n98324n/psychai) Python 工具包执行——从根本上杜绝大语言模型即席写码幻觉，同时提供免写代码、低认知负荷的双栏卡片式操作界面。
+本系统采用函数库优先解耦架构（Library-First Architecture），将所有确定性多模态特征提取、统计方法、心理测量、机器学习、自然语言处理与计算机视觉流程全数委派予独立开源的 [`psychai`](https://github.com/8n98324n/psychai) Python 工具包执行——从根本上杜绝大语言模型即席写码幻觉，同时提供免写代码、低认知负荷的双栏卡片式操作界面。
 
 ## 核心特色
 
-- **五阶段实证流程＋多轨道工作空间**：
-  - **阶段 1**：Brainstorming 发想、绪论与假设撰写（支持**个性化撰写风格 Skill**）与文献 DOI／全文实核。
-  - **阶段 2**：实验设计、检定力分析、方法章节撰写与 OSF 预注册。
-  - **阶段 3**：本地文件夹免复制绑定，并内置四大公开平台数据集下载器（**HuggingFace、Zenodo、OSF、Kaggle**）。
-  - **阶段 4（8 大分析工具箱＋受控工具箱对话＋OpenScientist 4.3 证伪）**：
-    1. **数据预处理与降维**：缺失值填补、离群值缩尾、标准化、VIF 特征选择，以及 **PCA / t-SNE / LDA 2D＋360° 互动 3D 分类空间图**。
-    2. **统计方法**：ANOVA / LMM、阶层回归、路径分析 / SEM、中介与调节、相关／偏相关、非参数检定、Bootstrap、Holm / FDR。
-    3. **心理测量（9 项完整方法）**：ICC / Cronbach's α、McDonald's ω / 折半信度、再测信度、EFA / CFA、收敛与区别效度（AVE / CR / HTMT）、效标关联效度、测量恒等性、IRT / Rasch、心理测量网络分析。
-    4. **机器学习**：随机森林、XGBoost、SVM、MLP、Ridge / Lasso、k-NN、K-Means、阶层式分群。
-    5. **自然语言处理（NLP 4 层进阶）**：14 大类中英开放心理词典（POPL-v2）、词袋与 N-gram、TF-IDF + SVD、主题模型（含**每主题独立彩色词云**）、**3D 标注原始文字互动 Word2Vec**、FastText、RNN / Bi-LSTM、Transformer / 基础大语言模型表征。
-    6. **计算机视觉（CV 4 层进阶）**：色彩／HSV、Canny / Sobel 边缘、HOG、LBP / GLCM 纹理、ORB + BoVW、CNN 骨干、ViT 图块嵌入。
-    7. **单模态生理与行为**：MediaPipe 478 点面部表情、**微表情识别（≤500ms 光流应变与起始–峰值–消退侦测）**、语音声学、眼动追踪、脸部红外热成像、身体姿态、步态、心搏／HRV、皮电 EDA、**脑电 EEG（三频段头顶俯视脑地形图 Topomap ＋ 360° 互动 3D 波形曲面）**。
-    8. **多模态融合**：早期、晚期、混合、跨模态注意力融合（严格基于已保存的单模态成果）。
-    - 另提供 **💬 对话操作工具箱（受控白名单模式）** 与 **4.3 OpenScientist 科学证伪与假设证据树**。
-  - **阶段 5**：目标期刊定位、防压缩分章精写（支持**个性化撰写风格 Skill**）、全文文献查核、多模型联审、**5.5 PaperPush 投稿前合规体检**，以及 **5.6 投稿全套文件与 7 大出版社模板**（Elsevier、Springer Nature、APA、SAGE、IEEE、ACM、Wiley/T&F）。
-  - 另内置 **PRISMA 系统性综述**、**双语 PDF 精读器**、**审稿回复工作台** 与右上角 **⚡ 万能助手 (文件/脚本)**。
-- **混合多模型路由与硬性气隙离线锁定**：支持云端 API、订阅制 CLI、本地离线 GPU（Ollama / vLLM）与远程 SSH，开启 **气隙离线模式** 即硬性阻断外部连接，保护受 IRB 管制的真人受试者数据。
+- 五阶段实证流程＋多轨道工作空间：
+  - 阶段 1：Brainstorming 发想、绪论与假设撰写（支持个性化撰写风格 Skill）与文献 DOI／全文实核。
+  - 阶段 2：实验设计、检定力分析、方法章节撰写与 OSF 预注册。
+  - 阶段 3：本地文件夹免复制绑定，并内置四大公开平台数据集下载器（HuggingFace、Zenodo、OSF、Kaggle）。
+  - 阶段 4（8 大分析工具箱＋受控工具箱对话＋OpenScientist 4.3 证伪）：
+    1. 数据预处理与降维：缺失值填补、离群值缩尾、标准化、VIF 特征选择，以及 PCA / t-SNE / LDA 2D＋360° 互动 3D 分类空间图。
+    2. 统计方法：ANOVA / LMM、阶层回归、路径分析 / SEM、中介与调节、相关／偏相关、非参数检定、Bootstrap、Holm / FDR。
+    3. 心理测量（9 项完整方法）：ICC / Cronbach's α、McDonald's ω / 折半信度、再测信度、EFA / CFA、收敛与区别效度（AVE / CR / HTMT）、效标关联效度、测量恒等性、IRT / Rasch、心理测量网络分析。
+    4. 机器学习：随机森林、XGBoost、SVM、MLP、Ridge / Lasso、k-NN、K-Means、阶层式分群。
+    5. 自然语言处理（NLP 4 层进阶）：14 大类中英开放心理词典（POPL-v2）、词袋与 N-gram、TF-IDF + SVD、主题模型（含每主题独立彩色词云）、3D 标注原始文字互动 Word2Vec、FastText、RNN / Bi-LSTM、Transformer / 基础大语言模型表征。
+    6. 计算机视觉（CV 4 层进阶）：色彩／HSV、Canny / Sobel 边缘、HOG、LBP / GLCM 纹理、ORB + BoVW、CNN 骨干、ViT 图块嵌入。
+    7. 单模态生理与行为：MediaPipe 478 点面部表情、微表情识别（≤500ms 光流应变与起始–峰值–消退侦测）、语音声学、眼动追踪、脸部红外热成像、身体姿态、步态、心搏／HRV、皮电 EDA、脑电 EEG（三频段头顶俯视脑地形图 Topomap ＋ 360° 互动 3D 波形曲面）。
+    8. 多模态融合：早期、晚期、混合、跨模态注意力融合（严格基于已保存的单模态成果）。
+    - 另提供 💬 对话操作工具箱（受控白名单模式） 与 4.3 OpenScientist 科学证伪与假设证据树。
+  - 阶段 5：目标期刊定位、防压缩分章精写（支持个性化撰写风格 Skill）、全文文献查核、多模型联审、5.5 PaperPush 投稿前合规体检，以及 5.6 投稿全套文件与 7 大出版社模板（Elsevier、Springer Nature、APA、SAGE、IEEE、ACM、Wiley/T&F）。
+  - 另内置 PRISMA 系统性综述、双语 PDF 精读器、审稿回复工作台 与右上角 ⚡ 万能助手 (文件/脚本)。
+- 混合多模型路由与硬性气隙离线锁定：支持云端 API、订阅制 CLI、本地离线 GPU（Ollama / vLLM）与远程 SSH，开启 气隙离线模式 即硬性阻断外部连接，保护受 IRB 管制的真人受试者数据。
 
 ---
 
@@ -40,17 +42,17 @@ PsychAI Scientist 是一套开源、本地优先、原生支持三语切换（**
 
 ### 方式一：Windows ／ macOS 免安装一键双击启动（最推荐）
 
-**完全无须预先安装 Python、Anaconda 或 Git**——所有运行环境均隔离在本文件夹的 `.runtime/`（删除文件夹即可干净卸载）：
+完全无须预先安装 Python、Anaconda 或 Git——所有运行环境均隔离在本文件夹的 `.runtime/`（删除文件夹即可干净卸载）：
 
-1. 在 GitHub 右上角点击 **`Code` → `Download ZIP`** 并解压至任意文件夹（建议避开含特殊符号的路径）。
+1. 在 GitHub 右上角点击 `Code` → `Download ZIP` 并解压至任意文件夹（建议避开含特殊符号的路径）。
 2. 按操作系统双击启动器：
-   - **Windows 用户**：双击 **`start_psychai_scientist.bat`**（或双击 **`PsychAI_Scientist_Desktop.bat`** 以独立窗口启动）。
-   - **Apple macOS 用户（Apple Silicon / Intel）**：双击 **`Start_PsychAI_Scientist.command`** *（首次运行若弹出未验证开发者提示，请右键文件 → 点击**“打开”**一次即可）*。
-3. 首次启动会自动下载轻量引擎 `uv`、创建独立 Python 3.12 环境、安装 `requirements-portable.txt`（中国大陆直连较慢会自动切换清华 PyPI 镜像），并自动补齐 `psychai` 核心函数库与模型后打开浏览器进入 **`http://127.0.0.1:8767`**（首次约 1–2 分钟；**第二次以后仅需约 3 秒**）。
+   - Windows 用户：双击 `start_psychai_scientist.bat`（或双击 `PsychAI_Scientist_Desktop.bat` 以独立窗口启动）。
+   - Apple macOS 用户（Apple Silicon / Intel）：双击 `Start_PsychAI_Scientist.command` *（首次运行若弹出未验证开发者提示，请右键文件 → 点击“打开”一次即可）*。
+3. 首次启动会自动下载轻量引擎 `uv`、创建独立 Python 3.12 环境、安装 `requirements-portable.txt`（中国大陆直连较慢会自动切换清华 PyPI 镜像），并自动补齐 `psychai` 核心函数库与模型后打开浏览器进入 `http://127.0.0.1:8767`（首次约 1–2 分钟；第二次以后仅需约 3 秒）。
 
 ### 方式二：开发者／既有 Python / Conda 环境安装（Windows / macOS / Linux / WSL）
 
-要求：**Python 3.10–3.12**：
+要求：Python 3.10–3.12：
 
 ```bash
 # 1. 将两个仓库并排 clone 在同一个父文件夹下
@@ -74,39 +76,79 @@ export PSYCHAI_DATA_DIR="/path/to/your/personal_psychai_data"   # Linux / macOS 
 python backend/server.py
 ```
 
-启动后在 Chrome 或 Edge 打开 **`http://127.0.0.1:8767`** 即可使用。
+启动后在 Chrome 或 Edge 打开 `http://127.0.0.1:8767` 即可使用。
 
-### 首次进入后：配置大模型（云端 API Key 或本地免费 Ollama）
+### 大语言模型（LLM / MLLM）安装与连接配置
 
-1. 点击右上角 **`⚙ 设置`** → **`1. 模型连接池`**。
-2. 填入任一云端 API Key（DeepSeek、阿里云百炼 Qwen、Kimi、智谱 GLM、硅基流动、OpenAI、Gemini、Anthropic 等），或直接连接本地免费 **Ollama**（`http://127.0.0.1:11434/v1`）。
-   - 所有密钥仅存于本地 `<PSYCHAI_DATA_DIR>/config/secrets.env`，绝不进入代码仓库。
-3. 前往 **`2. 任务角色指派`** 指定文献、程序分析与论文主笔模型即可开始研究。
+PsychAI Scientist 支持四种大模型接入方式，可在右上角 `⚙ 设置` → `1. 模型连接池` 自由混搭，再到 `2. 任务角色指派` 为文献、分析、写作与审稿分别指定模型：
+
+#### 方式 1：本地免费离线模型 Ollama（隐私保护与零费用首选）
+
+适合受 IRB 保护的真人被试数据、断网环境或零 API 费用试用：
+
+1. 前往 https://ollama.com/download 下载并安装 Ollama（支持 Windows、macOS、Linux）。
+2. 打开终端，按电脑显存（VRAM）或内存容量拉取合适的模型：
+   ```bash
+   # 轻量通用模型（8 GB 显存 / 16 GB 内存即可流畅运行）
+   ollama pull qwen2.5:7b
+
+   # 进阶学术写作与推理模型（建议 12–16 GB 显存）
+   ollama pull qwen2.5:14b
+
+   # 高精度长推理模型（建议 24 GB 以上显存，如 RTX 3090 / 4090 / 5090 或 Apple Silicon 32 GB+）
+   ollama pull qwen2.5:32b
+
+   # 多模态视觉语言模型（用于图表解读与面部图像分析）
+   ollama pull qwen2.5vl:7b
+   ```
+3. 确认服务已启动（执行 `ollama list`，默认监听 `http://127.0.0.1:11434/v1`；Windows 桌面启动器也会自动拉起 Ollama）。
+4. 回到界面 `⚙ 设置` → `1. 模型连接池` 启用本地 Ollama 并点击“测试连接”。若处理敏感临床数据，可开启顶部“气隙离线隐私模式”硬性阻断所有云端外连。
+
+#### 方式 2：云端 API Key（免高端显卡、推理与写作能力最强）
+
+内置支持：DeepSeek、阿里云百炼（Qwen）、月之暗面 Kimi、智谱 GLM、字节豆包、硅基流动、MiniMax、魔搭 ModelScope、OpenAI、Google Gemini、Anthropic Claude 及任何 OpenAI 兼容端点。
+
+1. 前往所选模型平台申请 API Key。
+2. 在 `⚙ 设置` → `1. 模型连接池` 选择对应厂商模板、粘贴 API Key 并点击“测试连接”。
+3. 所有密钥仅保存在本地 `<PSYCHAI_DATA_DIR>/config/secrets.env`，绝不会写入项目导出文件或 Git 仓库。
+
+#### 方式 3：订阅制 CLI 代理（直接沿用现有订阅，免额外 API 计费）
+
+支持：Claude Code（`claude`）、Codex CLI（`codex`）、Antigravity CLI（`agy`）、OpenCode（`opencode`）、Qwen Code（`qwen`）、Kimi CLI（`kimi`）、ZCode（`zcode`）、CodeBuddy（`codebuddy`）。先在本地终端安装并完成一次登录，再在 `⚙ 设置` → `1. 模型连接池` 启用对应 CLI 模板即可。
+
+#### 方式 4：远程实验室 GPU 服务器（SSH 隧道 / vLLM / 远程 Ollama）
+
+若实验室有大型 GPU 服务器部署 32B–72B 开源模型，可通过 SSH 端口转发直连：
+```bash
+# 将远程 Ollama (11434) 或 vLLM (8000) 映射到本地
+ssh -N -L 11434:127.0.0.1:11434 user@your-lab-gpu-server
+```
+接着在 `⚙ 设置` → `1. 模型连接池` 连接 `http://127.0.0.1:11434/v1`（或直接添加 SSH 节点）。
 
 ---
 
 ## 数据集下载与挂载说明
 
-PsychAI Scientist 提供 **三种方式** 快速获取与挂载研究数据（支持免复制原文件直接分析）：
+PsychAI Scientist 提供 三种方式 快速获取与挂载研究数据（支持免复制原文件直接分析）：
 
 ### 方法 1：使用系统内置“四大公开平台数据集下载器”
 
-1. 进入 **`阶段 3（数据收集）`** 或右上角 **`⚙ 设置` → `4. 共用数据集总库`**。
+1. 进入 `阶段 3（数据收集）` 或右上角 `⚙ 设置` → `4. 共用数据集总库`。
 2. 选择平台并输入关键字或数据集 ID 一键下载：
-   - **HuggingFace Hub**（例：`dair-ai/emotion`、`go_emotions`、`meld`）— 免密钥即可下载公开数据集（中国大陆可配置 `HF_ENDPOINT=https://hf-mirror.com` 镜像加速；受限数据集可填 `HF_TOKEN`）。
-   - **Zenodo**（例：RAVDESS 记录编号 `1188976`）— 免密钥直接下载。
-   - **OSF (Open Science Framework)**（例：5 位项目 ID）— 免密钥直接下载。
-   - **Kaggle**（例：`ejlok1/cremad`）— 在设置填入 `KAGGLE_USERNAME` 与 `KAGGLE_KEY` 即可下载。
+   - HuggingFace Hub（例：`dair-ai/emotion`、`go_emotions`、`meld`）— 免密钥即可下载公开数据集（中国大陆可配置 `HF_ENDPOINT=https://hf-mirror.com` 镜像加速；受限数据集可填 `HF_TOKEN`）。
+   - Zenodo（例：RAVDESS 记录编号 `1188976`）— 免密钥直接下载。
+   - OSF (Open Science Framework)（例：5 位项目 ID）— 免密钥直接下载。
+   - Kaggle（例：`ejlok1/cremad`）— 在设置填入 `KAGGLE_USERNAME` 与 `KAGGLE_KEY` 即可下载。
 3. 下载完成后会自动存入 `<PSYCHAI_DATA_DIR>/datasets_downloads/`，可立即在阶段 3 挂载分析。
 
 ### 方法 2：推荐快速试用的公开基准数据集
 
 | 模态类型 | 推荐公开数据集 | 下载来源 | 常见文件格式 |
 |---|---|---|---|
-| **面部表情 / 微表情 / 语音** | **RAVDESS**（视听情绪语音与视频数据库） | [Zenodo #1188976](https://zenodo.org/records/1188976) | `.mp4`、`.wav` |
-| **多模态视听情绪** | **CREMA-D**（多模态情绪表演数据集） | [GitHub / Kaggle](https://github.com/CheyneyComputerScience/CREMA-D) | `.flv/.mp4`、`.wav` |
-| **脑电信号 (EEG)** | **UCI EEG Alcoholism / OpenNeuro / MNE 示例** | [UCI ML Repo](https://archive.ics.uci.edu/dataset/121/eeg+database) / `mne.datasets` | `.edf`、`.bdf`、`.mat`、`.csv` |
-| **文本 / NLP 与心理测量** | **GoEmotions / DAIR-AI Emotion** | [HuggingFace `dair-ai/emotion`](https://huggingface.co/datasets/dair-ai/emotion) | `.csv`、`.txt` |
+| 面部表情 / 微表情 / 语音 | RAVDESS（视听情绪语音与视频数据库） | [Zenodo #1188976](https://zenodo.org/records/1188976) | `.mp4`、`.wav` |
+| 多模态视听情绪 | CREMA-D（多模态情绪表演数据集） | [GitHub / Kaggle](https://github.com/CheyneyComputerScience/CREMA-D) | `.flv/.mp4`、`.wav` |
+| 脑电信号 (EEG) | UCI EEG Alcoholism / OpenNeuro / MNE 示例 | [UCI ML Repo](https://archive.ics.uci.edu/dataset/121/eeg+database) / `mne.datasets` | `.edf`、`.bdf`、`.mat`、`.csv` |
+| 文本 / NLP 与心理测量 | GoEmotions / DAIR-AI Emotion | [HuggingFace `dair-ai/emotion`](https://huggingface.co/datasets/dair-ai/emotion) | `.csv`、`.txt` |
 
 ### 方法 3：直接绑定您本地的实验文件夹（零复制）
 
@@ -119,7 +161,7 @@ PsychAI Scientist 提供 **三种方式** 快速获取与挂载研究数据（�
    ├── audio/                     # 选填：.wav / .mp3 语音录音
    └── eeg/                       # 选填：.edf / .bdf / .fif / .mat / .csv 脑电文件
    ```
-2. 在 **`阶段 3`**（或 **`📁 项目总管`**）点击 **绑定本地文件夹** 并选择 `My_Experiment_Data/`。
+2. 在 `阶段 3`（或 `📁 项目总管`）点击 绑定本地文件夹 并选择 `My_Experiment_Data/`。
 3. 系统将原地读取文件（不占额外硬盘空间），并将所有实算 CSV、300 DPI 图表与互动 Plotly 图档统一输出至 `My_Experiment_Data/psychai_outputs/`。
 
 ---
@@ -135,9 +177,9 @@ PsychAI Scientist 提供 **三种方式** 快速获取与挂载研究数据（�
 
 ## 开源许可与引用方式
 
-本项目采用 **GNU Affero General Public License v3.0（AGPL-3.0）** 开源许可，完整条款请参阅 [`LICENSE`](./LICENSE)。
+本项目采用 GNU Affero General Public License v3.0（AGPL-3.0） 开源许可，完整条款请参阅 [`LICENSE`](./LICENSE)。
 
-若您在研究、软件或学术论文中使用 PsychAI Scientist，请引用以下文献（也可直接点击 GitHub 右侧的 **“Cite this repository”** 或参考 [`CITATION.cff`](./CITATION.cff)）：
+若您在研究、软件或学术论文中使用 PsychAI Scientist，请引用以下文献（也可直接点击 GitHub 右侧的 “Cite this repository” 或参考 [`CITATION.cff`](./CITATION.cff)）：
 
 1. Liu, I. (2026). PsychAI: An open-source data science toolkit for psychology researchers. *PsyArXiv*. https://doi.org/10.31234/sftna
 2. Liu, I., Zhong, Q., Lin, L., Qiu, T., Lu, B., Kao, M.-H., & Ni, S. (2026). Addressing the psychological small-sample problem with multimodal large language models: Evidence from moral emotion recognition studies. *PsyArXiv*. https://doi.org/10.31234/wzffu_v1
