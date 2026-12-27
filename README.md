@@ -6,11 +6,14 @@
 
 A Library-First, Human-in-the-Loop, and Privacy-Auditable AI Research Workbench for Behavioral Science
 
-English | [繁體中文](./README.zh-TW.md) | [简体中文](./README.zh-CN.md)
+English | [繁體中文](./README.zh-TW.md) | [简体中文](./README.zh-CN.md) | **[📖 Online Book & User Manual](https://8n98324n.github.io/tutorials/)**
 
 </div>
 
 ---
+
+> **📖 Official Online Book (English Edition)**: Read the complete 15-chapter **User Manual, Algorithm Principles Guide (74 Modules), and End-to-End Multimodal Worked Case Study** directly in your browser at **[https://8n98324n.github.io/tutorials/](https://8n98324n.github.io/tutorials/)** (also accessible offline-free via the built-in **`📖 eBook`** button in the top toolbar, automatically synced with the latest online edition).  
+> **📦 Pre-Loaded Worked Example Included**: First launch automatically unpacks the complete **Chapters 12–15 Multimodal Demo Project & Raw Dataset (`PsychAI_OmniDemo_v1`)** — including all 75 analysis cards, 49 figures, and the full empirical manuscript — ready to inspect or re-run immediately.
 
 PsychAI Scientist is an open-source, local-first, multi-language (English / 繁體中文 / 简体中文) desktop and web research workbench for psychology, behavioral science, and computational social science. This project is developed by **Prof. Shiqun Liu (Ivan Liu)**, Artificial Intelligence and Positive Psychology Research Group, Bay Area School of Applied Psychology, Beijing Normal University ([Personal Webpage](https://basaps.bnu.edu.cn/szdw/zrjs/fg/ae50d47a263f4df38ab9fb3bac33f336.htm)).
 

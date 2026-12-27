@@ -6,11 +6,14 @@
 
 基于函数库优先架构、人机协同与隐私稽核治理的行为科学端到端人工智能科研工作台
 
-[English](./README.md) | [繁體中文](./README.zh-TW.md) | 简体中文
+[English](./README.md) | [繁體中文](./README.zh-TW.md) | 简体中文 | **[📖 在线电子书与使用手册](https://8n98324n.github.io/tutorials/zh/)**
 
 </div>
 
 ---
+
+> **📖 官方在线电子书（简体中文版）**：直接在浏览器阅读完整 15 章 **《PsychAI Scientist 完整使用手册、74 项算法原理指南与端到端多模态实战案例》** — **[https://8n98324n.github.io/tutorials/zh/](https://8n98324n.github.io/tutorials/zh/)**（工具顶部亦内置 **`📖 电子书`** 按钮，自动与线上最新版实时同步）。  
+> **📦 内置开箱即用实战范例**：首次启动自动于本地解压载入 **第 12–15 章完整多模态教学项目与十通道原始数据集（`PsychAI_OmniDemo_v1`）**，内含全部 75 张实证卡片、49 幅图表与完整论文，打开即可直接浏览或点击重跑。
 
 PsychAI Scientist 是一套开源、本地优先、原生支持三语切换（English / 繁體中文 / 简体中文）的桌面与网页端科研工作台，专为心理学、情感计算、行为科学与计算社会科学研究者打造。本项目由北京师范大学湾区应用心理学院人工智能与积极心理课题组刘世群老师（[个人网页](https://basaps.bnu.edu.cn/szdw/zrjs/fg/ae50d47a263f4df38ab9fb3bac33f336.htm)）制作。
 

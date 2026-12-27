@@ -1,0 +1,4 @@
+# Keep GitHub Linguist primary language accurately detected as Python
+desktop/** linguist-vendored
+ui/** linguist-vendored
+ui_prototype/** linguist-vendored

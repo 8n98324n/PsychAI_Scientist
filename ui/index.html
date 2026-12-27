@@ -42,6 +42,7 @@
     <button id="btnDesignerToggle" class="btn btn-ghost btn-sm" onclick="toggleDesignerMode()" title="切換設計者模式：嚴格區分「個人個性化 Skill」與「工具設計 Skill」">🛠️ 設計者模式：關</button>
     <button class="btn btn-amber btn-sm" data-i18n="top.memory" onclick="openMemoryModal('personal')" title="管理個人個性化記憶、工具設計 Skill 與微調資料集">🧠 記憶 / Skill</button>
     <button class="btn btn-outline btn-sm" onclick="openGlossaryModal()" title="開啟多語言專有名詞與多模態特徵百科全書">📚 百科</button>
+    <button id="btnOnlineBook" class="btn btn-primary btn-sm" onclick="openOnlineBookModal()" title="開啟 PsychAI Scientist 官方線上電子書與完整使用手冊（自動與線上最新三語版即時同步）">📖 電子書</button>
     <button class="btn btn-outline btn-sm" data-i18n="top.logs" onclick="openActivityLogModal()" title="查看與匯出完整操作日誌 (Audit Log)">📜 操作紀錄</button>
     <button class="btn btn-outline btn-sm" onclick="openFeedbackModal()" title="回報錯誤或提出功能建議（自動脫敏診斷包＋騰訊問卷直連）">🐞 回報 / 建議</button>
     <button class="btn btn-ghost btn-sm" data-i18n="top.reload" onclick="if(window.reloadFreshFromDisk){reloadFreshFromDisk();}else{location.reload();}" title="從磁碟同步最新專案資料並重新整理介面">🔄 重整</button>
@@ -189,6 +190,30 @@
   </div>
 </div>
 
+<!-- Online eBook & User Manual Modal (Auto-Synced with GitHub Pages) -->
+<div class="modal-overlay" id="onlineBookModal" onclick="if(event.target===this) closeOnlineBookModal()">
+  <div class="modal-card" style="width:94vw;max-width:1360px;height:90vh;max-height:92vh;display:flex;flex-direction:column;">
+    <div class="modal-head" style="background:#1e3a8a;color:#fff;flex-shrink:0;">
+      <h2 id="onlineBookTitle" style="margin:0;color:#fff;">📖 PsychAI Scientist 官方線上電子書與使用手冊（與線上即時同步）</h2>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div class="mode-switch" data-no-i18n="1" style="background:rgba(255,255,255,0.14);">
+          <button id="bookLangZhTW" class="mode-btn" onclick="switchOnlineBookLang('zh-TW')" style="color:#fff;">繁體中文</button>
+          <button id="bookLangZhCN" class="mode-btn" onclick="switchOnlineBookLang('zh-CN')" style="color:#fff;">简体中文</button>
+          <button id="bookLangEn" class="mode-btn" onclick="switchOnlineBookLang('en')" style="color:#fff;">English</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.35);" onclick="reloadOnlineBookFrame()" title="重新載入線上最新版">🔄 同步最新</button>
+        <a id="onlineBookExtLink" href="https://8n98324n.github.io/tutorials/zh-TW/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.35);text-decoration:none;">↗ 新分頁開啟</a>
+        <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.35);" onclick="closeOnlineBookModal()">✕ 關閉</button>
+      </div>
+    </div>
+    <div id="onlineBookAirGapNotice" style="display:none;padding:28px;text-align:center;color:#334155;">
+      <h3 style="margin-bottom:8px;">🔒 目前處於氣隙離線隱私模式 (Air-Gap Mode)</h3>
+      <p style="font-size:13.5px;color:#475569;margin-bottom:14px;">為遵守離線隱私保護，內建閱讀器已暫停外連線上電子書。如需查閱最新線上版，請先關閉氣隙模式或使用上方「↗ 新分頁開啟」。</p>
+    </div>
+    <iframe id="onlineBookFrame" src="about:blank" style="flex:1;width:100%;border:none;background:#fff;" title="PsychAI Scientist Official Online Book"></iframe>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="psychai_i18n.js"></script>
@@ -196,5 +221,100 @@
 <script src="psychai_extensions.js"></script>
 <script src="psychai_stage_registry.js"></script>
 <script src="psychai_app.js"></script>
+<script>
+(function () {
+  const BOOK_URLS = {
+    "zh-TW": "https://8n98324n.github.io/tutorials/zh-TW/",
+    "zh-CN": "https://8n98324n.github.io/tutorials/zh/",
+    "en": "https://8n98324n.github.io/tutorials/"
+  };
+  let activeBookLang = "zh-TW";
+
+  function detectUiLang() {
+    try {
+      const l = (window.PsychAII18n && typeof window.PsychAII18n.getLang === "function")
+        ? window.PsychAII18n.getLang()
+        : (localStorage.getItem("psychai_ui_lang") || "zh-TW");
+      return BOOK_URLS[l] ? l : "zh-TW";
+    } catch (_) {
+      return "zh-TW";
+    }
+  }
+
+  function syncBookUiLabels(lang) {
+    const btn = document.getElementById("btnOnlineBook");
+    if (btn) {
+      btn.textContent = lang === "en" ? "📖 eBook" : (lang === "zh-CN" ? "📖 电子书" : "📖 電子書");
+    }
+    const title = document.getElementById("onlineBookTitle");
+    if (title) {
+      title.textContent = lang === "en"
+        ? "📖 PsychAI Scientist Official Online Book (Live-Synced)"
+        : (lang === "zh-CN"
+          ? "📖 PsychAI Scientist 官方在线电子书与使用手册（与线上实时同步）"
+          : "📖 PsychAI Scientist 官方線上電子書與使用手冊（與線上即時同步）");
+    }
+    ["zh-TW", "zh-CN", "en"].forEach(function (code) {
+      const id = code === "zh-TW" ? "bookLangZhTW" : (code === "zh-CN" ? "bookLangZhCN" : "bookLangEn");
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("active-copilot", code === lang);
+    });
+  }
+
+  window.switchOnlineBookLang = function (lang) {
+    activeBookLang = BOOK_URLS[lang] ? lang : "zh-TW";
+    const url = BOOK_URLS[activeBookLang];
+    syncBookUiLabels(activeBookLang);
+    const ext = document.getElementById("onlineBookExtLink");
+    if (ext) ext.href = url;
+    const isAirGap = !!(window.STATE && window.STATE.airGapped);
+    const frame = document.getElementById("onlineBookFrame");
+    const notice = document.getElementById("onlineBookAirGapNotice");
+    if (isAirGap) {
+      if (frame) { frame.style.display = "none"; frame.src = "about:blank"; }
+      if (notice) notice.style.display = "block";
+      return;
+    }
+    if (notice) notice.style.display = "none";
+    if (frame) {
+      frame.style.display = "block";
+      if (frame.src !== url) frame.src = url;
+    }
+  };
+
+  window.reloadOnlineBookFrame = function () {
+    const frame = document.getElementById("onlineBookFrame");
+    if (!frame) return;
+    const base = BOOK_URLS[activeBookLang] || BOOK_URLS["zh-TW"];
+    frame.src = base + "?_t=" + Date.now();
+  };
+
+  window.openOnlineBookModal = function () {
+    const modal = document.getElementById("onlineBookModal");
+    if (!modal) return;
+    modal.classList.add("open");
+    modal.style.display = "flex";
+    window.switchOnlineBookLang(detectUiLang());
+  };
+
+  window.closeOnlineBookModal = function () {
+    const modal = document.getElementById("onlineBookModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.style.display = "none";
+  };
+
+  // Sync top button label on load & whenever UI language changes
+  document.addEventListener("DOMContentLoaded", function () { syncBookUiLabels(detectUiLang()); });
+  const origSetUiLang = window.setUiLang;
+  if (typeof origSetUiLang === "function") {
+    window.setUiLang = function (lang) {
+      const r = origSetUiLang.apply(this, arguments);
+      syncBookUiLabels(BOOK_URLS[lang] ? lang : detectUiLang());
+      return r;
+    };
+  }
+})();
+</script>
 </body>
 </html>
