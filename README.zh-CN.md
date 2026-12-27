@@ -19,6 +19,14 @@ PsychAI Scientist 是一套开源、本地优先、原生支持三语切换（En
 
 本系统采用函数库优先解耦架构（Library-First Architecture），将所有确定性多模态特征提取、统计方法、心理测量、机器学习、自然语言处理与计算机视觉流程全数委派予独立开源的 [`psychai`](https://github.com/8n98324n/psychai) Python 工具包执行——从根本上杜绝大语言模型即席写码幻觉，同时提供免写代码、低认知负荷的双栏卡片式操作界面。
 
+## 界面预览
+
+| 阶段 1 · 灵感发想、文献核查与绪论对话修稿 | 阶段 4.1 · 九大分析工具箱与实时多模态可视化 |
+| :---: | :---: |
+| ![阶段 1 绪论与发想](./docs/screenshots/zh/01_stage1_ideation.png) | ![阶段 4 九大分析工具箱](./docs/screenshots/zh/02_stage4_toolboxes.png) |
+| **阶段 5 · 论文全文撰写、参考文献核查与一键投稿包** | **内置实时同步三语在线电子书阅读器** |
+| ![阶段 5 论文与文献核查](./docs/screenshots/zh/04_stage5_manuscript.png) | ![内置在线电子书](./docs/screenshots/zh/05_builtin_ebook.png) |
+
 ## 核心特色
 
 - 五阶段实证流程＋多轨道工作空间：
@@ -178,6 +186,7 @@ PsychAI Scientist 提供 三种方式 快速获取与挂载研究数据（支持
 - `desktop/` 与 `*.bat`/`*.vbs`/`*.command` — 跨平台启动器脚本
 - `docs/` — 系统架构与设计文档
 
+
 ## 开源许可与引用方式
 
 本项目采用 GNU Affero General Public License v3.0（AGPL-3.0） 开源许可，完整条款请参阅 [`LICENSE`](./LICENSE)。
@@ -206,3 +215,15 @@ PsychAI Scientist 提供 三种方式 快速获取与挂载研究数据（支持
   url     = {https://doi.org/10.31234/wzffu_v1}
 }
 ```
+
+## 开源致谢与参考项目
+
+PsychAI Scientist 在研发与方法学设计中参考并整合了以下优秀开源科研项目，特此致谢并列出原始仓库与许可信息：
+
+| 项目名称 | GitHub 仓库 | 开源许可 | 在本系统中的应用 |
+|---|---|---|---|
+| **OpenScientist** | [openscientist-io/openscientist](https://github.com/openscientist-io/openscientist) | Open-Source | 启发并用于 **阶段 4.3** 科学证伪、反例压力测试与假设证据树审计 |
+| **PaperPush**（Pachter Lab） | [pachterlab/paperpush](https://github.com/pachterlab/paperpush) | BSD-2-Clause | 启发并用于 **阶段 5.5** 投稿前技术合规体检（90+ 期刊规则、双盲匿名泄漏扫描、`.sub` 元数据与 OpenAlex 无利益冲突审稿人检索） |
+| **BabelDOC**（沉浸式翻译团队） | [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC) | Open-Source | 启发并用于 **双语 PDF 精读器** 与双栏学术论文版面保真提取流程 |
+| **ASReview**（van de Schoot et al., 2021） | [asreview/asreview](https://github.com/asreview/asreview) | Apache-2.0 | 启发并用于 **PRISMA 阶段 3** 主动学习文献筛选排序引擎（TF-IDF + 动态双重平衡 + Naive Bayes / LR / SVM + SAFE 停止规则与发现曲线；*Nature Machine Intelligence*, `10.1038/s42256-020-00287-7`） |
+| **核心科研与运行底层库** | [MediaPipe](https://github.com/google-ai-edge/mediapipe)、[openSMILE](https://github.com/audeering/opensmile-python)、[MNE-Python](https://github.com/mne-tools/mne-python)、[SHAP](https://github.com/shap/shap)、[scikit-learn](https://github.com/scikit-learn/scikit-learn)、[XGBoost](https://github.com/dmlc/xgboost)、[PyTorch](https://github.com/pytorch/pytorch)、[statsmodels](https://github.com/statsmodels/statsmodels)、[Plotly](https://github.com/plotly/plotly.py)、[OpenCV](https://github.com/opencv/opencv)、[Ollama](https://github.com/ollama/ollama)、[uv](https://github.com/astral-sh/uv) | Apache-2.0 / MIT / BSD | 确定性多模态特征提取、脑电地形图、可解释机器学习、互动可视化、本地离线大模型与免安装便携运行环境 |

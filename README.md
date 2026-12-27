@@ -19,6 +19,14 @@ PsychAI Scientist is an open-source, local-first, multi-language (English / 繁�
 
 Built on a Library-First Architecture, it delegates all deterministic multimodal feature extraction, statistics, psychometrics, machine learning, and modality-routed LLM inference directly to the standalone [`psychai`](https://github.com/8n98324n/psychai) Python library — preventing ad-hoc LLM script hallucinations while providing a zero-code, low-cognitive-load split-pane workbench.
 
+## Interface Showcase
+
+| Stage 1 · Ideation, Literature & Intro Drafting | Stage 4.1 · 9 Analysis Toolboxes & Live Multimodal Preview |
+| :---: | :---: |
+| ![Stage 1 Ideation and Intro](./docs/screenshots/en/01_stage1_ideation.png) | ![Stage 4 Nine Toolboxes](./docs/screenshots/en/02_stage4_toolboxes.png) |
+| **Stage 5 · Manuscript Drafting, Citation Audit & Submission Kit** | **Built-In Live-Synced Trilingual Online eBook Reader** |
+| ![Stage 5 Manuscript and Citations](./docs/screenshots/en/04_stage5_manuscript.png) | ![Built-in Online eBook Reader](./docs/screenshots/en/05_builtin_ebook.png) |
+
 ## Key Capabilities
 
 - 5-Stage Empirical Pipeline + Multi-Track Workspace: Brainstorming & Intro Drafting → Experimental Design & OSF Preregistration → Cross-Node Data Collection & 4-Platform Acquisition (HuggingFace, Zenodo, OSF, Kaggle) → Six-Toolbox Analysis delegated to `psychai` → Data-Chained Manuscript Drafting & Multi-Model Anti-StatTheater Review, plus PRISMA Systematic Review, BabelDOC Bilingual PDF Reader, and Peer-Review Rebuttal Console.
@@ -110,6 +118,7 @@ Then connect to `http://127.0.0.1:11434/v1` (or configure the SSH node directly 
 - `desktop/` & `*.bat`/`*.vbs` — Windows desktop launcher scripts
 - `docs/` — Architecture & design documentation
 
+
 ## License & Citation
 
 This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0) — see [`LICENSE`](./LICENSE) for full terms.
@@ -138,3 +147,15 @@ If you use PsychAI Scientist in your research, software, or publications, please
   url     = {https://doi.org/10.31234/wzffu_v1}
 }
 ```
+
+## Open-Source Acknowledgments & Referenced Projects
+
+PsychAI Scientist builds upon and adapts methodological workflows from several outstanding open-source scientific projects, which we gratefully acknowledge:
+
+| Project | GitHub Repository | License | Role in PsychAI Scientist |
+|---|---|---|---|
+| **OpenScientist** | [openscientist-io/openscientist](https://github.com/openscientist-io/openscientist) | Open-Source | Inspires **Stage 4.3** autonomous hypothesis falsification, counter-example stress testing, and evidence-tree auditing |
+| **PaperPush** (Pachter Lab) | [pachterlab/paperpush](https://github.com/pachterlab/paperpush) | BSD-2-Clause | Powers **Stage 5.5** pre-submission technical auditing (90+ venue profiles, double-blind leak scan, `.sub` metadata, OpenAlex reviewer finder) |
+| **BabelDOC** (Immersive Translate) | [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC) | Open-Source | Inspires the **Bilingual PDF Reader** and dual-column layout-preserving PDF extraction workflow |
+| **ASReview** (van de Schoot et al., 2021) | [asreview/asreview](https://github.com/asreview/asreview) | Apache-2.0 | Inspires the **PRISMA Stage 3** active-learning literature prioritization engine (TF-IDF + Double-Balance + Naive Bayes / LR / SVM + SAFE stopping rule & discovery curve; *Nature Machine Intelligence*, `10.1038/s42256-020-00287-7`) |
+| **Core Scientific & Runtime Backbones** | [MediaPipe](https://github.com/google-ai-edge/mediapipe), [openSMILE](https://github.com/audeering/opensmile-python), [MNE-Python](https://github.com/mne-tools/mne-python), [SHAP](https://github.com/shap/shap), [scikit-learn](https://github.com/scikit-learn/scikit-learn), [XGBoost](https://github.com/dmlc/xgboost), [PyTorch](https://github.com/pytorch/pytorch), [statsmodels](https://github.com/statsmodels/statsmodels), [Plotly](https://github.com/plotly/plotly.py), [OpenCV](https://github.com/opencv/opencv), [Ollama](https://github.com/ollama/ollama), [uv](https://github.com/astral-sh/uv) | Apache-2.0 / MIT / BSD | Deterministic multimodal feature extraction, EEG topography, explainable ML, interactive visualization, local offline LLM serving, and zero-install portable environments |
