@@ -1,4 +1,4 @@
-<div align="right"><sub>Version: <b>v1.0.0</b> · Last Updated: <b>2026-12-27</b></sub></div>
+<div align="right"><sub>Version: v1.0.0 · Last Updated: 2026-12-27</sub></div>
 
 <div align="center">
 
@@ -6,16 +6,16 @@
 
 A Library-First, Human-in-the-Loop, and Privacy-Auditable AI Research Workbench for Behavioral Science
 
-English | [繁體中文](./README.zh-TW.md) | [简体中文](./README.zh-CN.md) | **[📖 Online Book & User Manual](https://8n98324n.github.io/tutorials/)**
+English | [繁體中文](./README.zh-TW.md) | [简体中文](./README.zh-CN.md) | [📖 Online Book & User Manual](https://8n98324n.github.io/tutorials/)
 
 </div>
 
 ---
 
-> **📖 Official Online Book (English Edition)**: Read the complete 15-chapter **User Manual, Algorithm Principles Guide (74 Modules), and End-to-End Multimodal Worked Case Study** directly in your browser at **[https://8n98324n.github.io/tutorials/](https://8n98324n.github.io/tutorials/)** (also accessible offline-free via the built-in **`📖 eBook`** button in the top toolbar, automatically synced with the latest online edition).  
-> **📦 Pre-Loaded Worked Example Included**: First launch automatically unpacks the complete **Chapters 12–15 Multimodal Demo Project & Raw Dataset (`PsychAI_OmniDemo_v1`)** — including all 75 analysis cards, 49 figures, and the full empirical manuscript — ready to inspect or re-run immediately.
+> 📖 Official Online Book (English Edition): Read the complete 15-chapter User Manual, Algorithm Principles Guide (74 Modules), and End-to-End Multimodal Worked Case Study directly in your browser at [https://8n98324n.github.io/tutorials/](https://8n98324n.github.io/tutorials/) (also accessible offline-free via the built-in `📖 eBook` button in the top toolbar, automatically synced with the latest online edition).  
+> 📦 Pre-Loaded Worked Example Included: First launch automatically unpacks the complete Chapters 12–15 Multimodal Demo Project & Raw Dataset (`PsychAI_OmniDemo_v1`) — including all 75 analysis cards, 49 figures, and the full empirical manuscript — ready to inspect or re-run immediately.
 
-PsychAI Scientist is an open-source, local-first, multi-language (English / 繁體中文 / 简体中文) desktop and web research workbench for psychology, behavioral science, and computational social science. This project is developed by **Prof. Shiqun Liu (Ivan Liu)**, Artificial Intelligence and Positive Psychology Research Group, Bay Area School of Applied Psychology, Beijing Normal University ([Personal Webpage](https://basaps.bnu.edu.cn/szdw/zrjs/fg/ae50d47a263f4df38ab9fb3bac33f336.htm)).
+PsychAI Scientist is an open-source, local-first, multi-language (English / 繁體中文 / 简体中文) desktop and web research workbench for psychology, behavioral science, and computational social science. This project is developed by Prof. Shiqun Liu (Ivan Liu), Artificial Intelligence and Positive Psychology Research Group, Bay Area School of Applied Psychology, Beijing Normal University ([Personal Webpage](https://basaps.bnu.edu.cn/szdw/zrjs/fg/ae50d47a263f4df38ab9fb3bac33f336.htm)).
 
 Built on a Library-First Architecture, it delegates all deterministic multimodal feature extraction, statistics, psychometrics, machine learning, and modality-routed LLM inference directly to the standalone [`psychai`](https://github.com/8n98324n/psychai) Python library — preventing ad-hoc LLM script hallucinations while providing a zero-code, low-cognitive-load split-pane workbench.
 
@@ -24,7 +24,7 @@ Built on a Library-First Architecture, it delegates all deterministic multimodal
 | Stage 1 · Ideation, Literature & Intro Drafting | Stage 4.1 · 9 Analysis Toolboxes & Live Multimodal Preview |
 | :---: | :---: |
 | ![Stage 1 Ideation and Intro](./docs/screenshots/en/01_stage1_ideation.png) | ![Stage 4 Nine Toolboxes](./docs/screenshots/en/02_stage4_toolboxes.png) |
-| **Stage 5 · Manuscript Drafting, Citation Audit & Submission Kit** | **Built-In Live-Synced Trilingual Online eBook Reader** |
+| Stage 5 · Manuscript Drafting, Citation Audit & Submission Kit | Built-In Live-Synced Trilingual Online eBook Reader |
 | ![Stage 5 Manuscript and Citations](./docs/screenshots/en/04_stage5_manuscript.png) | ![Built-in Online eBook Reader](./docs/screenshots/en/05_builtin_ebook.png) |
 
 ## Key Capabilities
@@ -148,14 +148,22 @@ If you use PsychAI Scientist in your research, software, or publications, please
 }
 ```
 
+## AI Assistance & Authorship Disclosure
+
+In accordance with open-science transparency standards, we clearly disclose the respective roles of the human author and AI tools in developing and operating this repository:
+
+- Human Author Leadership (Prof. Shiqun Liu / Ivan Liu): Conceived the research vision, psychological and psychometric methodology, Library-First decoupled architecture, 5-stage empirical and PRISMA systematic review workflows, methodological guardrails, and privacy governance design; directed all feature iterations, conducted domain-level scientific auditing, and assumes full responsibility for the software and all scientific claims.
+- Role of AI Coding Assistants (Development Time): Under continuous human architectural direction and review, AI coding agents (e.g., Antigravity/Gemini, Claude Code, Codex) assisted with implementation scaffolding, frontend UI components, trilingual (EN / zh-TW / zh-CN) localization, automated verification scripts, and documentation drafting. Every AI-assisted contribution was audited, executed against deterministic tests, and iteratively corrected by the human author prior to inclusion.
+- Strict Runtime Boundaries of AI: All statistical tests, psychometrics, multimodal feature extraction, machine learning models, and figures are computed deterministically by the underlying Python library (`psychai`); LLMs never fabricate empirical numbers or statistical outputs. At runtime, LLMs operate strictly under human-in-the-loop checkpoints for literature assistance, whitelisted toolbox orchestration, manuscript drafting support, or optional blinded comparison.
+
 ## Open-Source Acknowledgments & Referenced Projects
 
 PsychAI Scientist builds upon and adapts methodological workflows from several outstanding open-source scientific projects, which we gratefully acknowledge:
 
 | Project | GitHub Repository | License | Role in PsychAI Scientist |
 |---|---|---|---|
-| **OpenScientist** | [openscientist-io/openscientist](https://github.com/openscientist-io/openscientist) | Open-Source | Inspires **Stage 4.3** autonomous hypothesis falsification, counter-example stress testing, and evidence-tree auditing |
-| **PaperPush** (Pachter Lab) | [pachterlab/paperpush](https://github.com/pachterlab/paperpush) | BSD-2-Clause | Powers **Stage 5.5** pre-submission technical auditing (90+ venue profiles, double-blind leak scan, `.sub` metadata, OpenAlex reviewer finder) |
-| **BabelDOC** (Immersive Translate) | [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC) | Open-Source | Inspires the **Bilingual PDF Reader** and dual-column layout-preserving PDF extraction workflow |
-| **ASReview** (van de Schoot et al., 2021) | [asreview/asreview](https://github.com/asreview/asreview) | Apache-2.0 | Inspires the **PRISMA Stage 3** active-learning literature prioritization engine (TF-IDF + Double-Balance + Naive Bayes / LR / SVM + SAFE stopping rule & discovery curve; *Nature Machine Intelligence*, `10.1038/s42256-020-00287-7`) |
-| **Core Scientific & Runtime Backbones** | [MediaPipe](https://github.com/google-ai-edge/mediapipe), [openSMILE](https://github.com/audeering/opensmile-python), [MNE-Python](https://github.com/mne-tools/mne-python), [SHAP](https://github.com/shap/shap), [scikit-learn](https://github.com/scikit-learn/scikit-learn), [XGBoost](https://github.com/dmlc/xgboost), [PyTorch](https://github.com/pytorch/pytorch), [statsmodels](https://github.com/statsmodels/statsmodels), [Plotly](https://github.com/plotly/plotly.py), [OpenCV](https://github.com/opencv/opencv), [Ollama](https://github.com/ollama/ollama), [uv](https://github.com/astral-sh/uv) | Apache-2.0 / MIT / BSD | Deterministic multimodal feature extraction, EEG topography, explainable ML, interactive visualization, local offline LLM serving, and zero-install portable environments |
+| OpenScientist | [openscientist-io/openscientist](https://github.com/openscientist-io/openscientist) | Open-Source | Inspires Stage 4.3 autonomous hypothesis falsification, counter-example stress testing, and evidence-tree auditing |
+| PaperPush (Pachter Lab) | [pachterlab/paperpush](https://github.com/pachterlab/paperpush) | BSD-2-Clause | Powers Stage 5.5 pre-submission technical auditing (90+ venue profiles, double-blind leak scan, `.sub` metadata, OpenAlex reviewer finder) |
+| BabelDOC (Immersive Translate) | [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC) | Open-Source | Inspires the Bilingual PDF Reader and dual-column layout-preserving PDF extraction workflow |
+| ASReview (van de Schoot et al., 2021) | [asreview/asreview](https://github.com/asreview/asreview) | Apache-2.0 | Inspires the PRISMA Stage 3 active-learning literature prioritization engine (TF-IDF + Double-Balance + Naive Bayes / LR / SVM + SAFE stopping rule & discovery curve; *Nature Machine Intelligence*, `10.1038/s42256-020-00287-7`) |
+| Core Scientific & Runtime Backbones | [MediaPipe](https://github.com/google-ai-edge/mediapipe), [openSMILE](https://github.com/audeering/opensmile-python), [MNE-Python](https://github.com/mne-tools/mne-python), [SHAP](https://github.com/shap/shap), [scikit-learn](https://github.com/scikit-learn/scikit-learn), [XGBoost](https://github.com/dmlc/xgboost), [PyTorch](https://github.com/pytorch/pytorch), [statsmodels](https://github.com/statsmodels/statsmodels), [Plotly](https://github.com/plotly/plotly.py), [OpenCV](https://github.com/opencv/opencv), [Ollama](https://github.com/ollama/ollama), [uv](https://github.com/astral-sh/uv) | Apache-2.0 / MIT / BSD | Deterministic multimodal feature extraction, EEG topography, explainable ML, interactive visualization, local offline LLM serving, and zero-install portable environments |

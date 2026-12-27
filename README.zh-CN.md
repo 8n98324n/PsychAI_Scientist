@@ -1,4 +1,4 @@
-<div align="right"><sub>版本：<b>v1.0.0</b> · 最后更新：<b>2026-12-27</b></sub></div>
+<div align="right"><sub>版本：v1.0.0 · 最后更新：2026-12-27</sub></div>
 
 <div align="center">
 
@@ -6,14 +6,14 @@
 
 基于函数库优先架构、人机协同与隐私稽核治理的行为科学端到端人工智能科研工作台
 
-[English](./README.md) | [繁體中文](./README.zh-TW.md) | 简体中文 | **[📖 在线电子书与使用手册](https://8n98324n.github.io/tutorials/zh/)**
+[English](./README.md) | [繁體中文](./README.zh-TW.md) | 简体中文 | [📖 在线电子书与使用手册](https://8n98324n.github.io/tutorials/zh/)
 
 </div>
 
 ---
 
-> **📖 官方在线电子书（简体中文版）**：直接在浏览器阅读完整 15 章 **《PsychAI Scientist 完整使用手册、74 项算法原理指南与端到端多模态实战案例》** — **[https://8n98324n.github.io/tutorials/zh/](https://8n98324n.github.io/tutorials/zh/)**（工具顶部亦内置 **`📖 电子书`** 按钮，自动与线上最新版实时同步）。  
-> **📦 内置开箱即用实战范例**：首次启动自动于本地解压载入 **第 12–15 章完整多模态教学项目与十通道原始数据集（`PsychAI_OmniDemo_v1`）**，内含全部 75 张实证卡片、49 幅图表与完整论文，打开即可直接浏览或点击重跑。
+> 📖 官方在线电子书（简体中文版）：直接在浏览器阅读完整 15 章 《PsychAI Scientist 完整使用手册、74 项算法原理指南与端到端多模态实战案例》 — [https://8n98324n.github.io/tutorials/zh/](https://8n98324n.github.io/tutorials/zh/)（工具顶部亦内置 `📖 电子书` 按钮，自动与线上最新版实时同步）。  
+> 📦 内置开箱即用实战范例：首次启动自动于本地解压载入 第 12–15 章完整多模态教学项目与十通道原始数据集（`PsychAI_OmniDemo_v1`），内含全部 75 张实证卡片、49 幅图表与完整论文，打开即可直接浏览或点击重跑。
 
 PsychAI Scientist 是一套开源、本地优先、原生支持三语切换（English / 繁體中文 / 简体中文）的桌面与网页端科研工作台，专为心理学、情感计算、行为科学与计算社会科学研究者打造。本项目由北京师范大学湾区应用心理学院人工智能与积极心理课题组刘世群老师（[个人网页](https://basaps.bnu.edu.cn/szdw/zrjs/fg/ae50d47a263f4df38ab9fb3bac33f336.htm)）制作。
 
@@ -24,7 +24,7 @@ PsychAI Scientist 是一套开源、本地优先、原生支持三语切换（En
 | 阶段 1 · 灵感发想、文献核查与绪论对话修稿 | 阶段 4.1 · 九大分析工具箱与实时多模态可视化 |
 | :---: | :---: |
 | ![阶段 1 绪论与发想](./docs/screenshots/zh/01_stage1_ideation.png) | ![阶段 4 九大分析工具箱](./docs/screenshots/zh/02_stage4_toolboxes.png) |
-| **阶段 5 · 论文全文撰写、参考文献核查与一键投稿包** | **内置实时同步三语在线电子书阅读器** |
+| 阶段 5 · 论文全文撰写、参考文献核查与一键投稿包 | 内置实时同步三语在线电子书阅读器 |
 | ![阶段 5 论文与文献核查](./docs/screenshots/zh/04_stage5_manuscript.png) | ![内置在线电子书](./docs/screenshots/zh/05_builtin_ebook.png) |
 
 ## 核心特色
@@ -216,14 +216,22 @@ PsychAI Scientist 提供 三种方式 快速获取与挂载研究数据（支持
 }
 ```
 
+## AI 辅助开发与作者贡献说明
+
+本项目秉持开放科学与学术透明原则，明确披露人类作者与人工智能（AI）在研发与运行中的分工：
+
+- 人类作者核心主导（刘世群 / Ivan Liu）：提出全部研究构想、心理学与心理测量方法学规范、函数库优先（Library-First） 解耦架构、五阶段实证与 PRISMA 系统综述流程设计、防数据泄漏与隐私气隙治理机制、全部交互需求与功能验收，并对所有计算结果、统计报表与学术表述承担最终责任。
+- AI 编程助手的角色（开发期）：在人类作者的架构指令与逐项审查下，AI 编程代理（如 Antigravity/Gemini、Claude Code、Codex 等）参与了代码骨架实现、前端界面组件编写、三语（英／繁／简）本地化翻译、自动化验证脚本与文档草拟；所有由 AI 生成的代码均经人工审阅、本地确定性脚本验证与反复实测纠错后方才合入仓库。
+- AI 在系统运行期的严格边界：所有统计检验、心理测量、多模态特征提取、机器学习与图表面板均由底层确定性 Python 库（`psychai`）实算产生，严禁大语言模型编造任何数据或统计量；大语言模型仅在用户明确授权的步骤中担任受控的文献辅助、工具箱白名单调度、文本润色或可选独立对照评委角色（人机协同，Human-in-the-Loop）。
+
 ## 开源致谢与参考项目
 
 PsychAI Scientist 在研发与方法学设计中参考并整合了以下优秀开源科研项目，特此致谢并列出原始仓库与许可信息：
 
 | 项目名称 | GitHub 仓库 | 开源许可 | 在本系统中的应用 |
 |---|---|---|---|
-| **OpenScientist** | [openscientist-io/openscientist](https://github.com/openscientist-io/openscientist) | Open-Source | 启发并用于 **阶段 4.3** 科学证伪、反例压力测试与假设证据树审计 |
-| **PaperPush**（Pachter Lab） | [pachterlab/paperpush](https://github.com/pachterlab/paperpush) | BSD-2-Clause | 启发并用于 **阶段 5.5** 投稿前技术合规体检（90+ 期刊规则、双盲匿名泄漏扫描、`.sub` 元数据与 OpenAlex 无利益冲突审稿人检索） |
-| **BabelDOC**（沉浸式翻译团队） | [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC) | Open-Source | 启发并用于 **双语 PDF 精读器** 与双栏学术论文版面保真提取流程 |
-| **ASReview**（van de Schoot et al., 2021） | [asreview/asreview](https://github.com/asreview/asreview) | Apache-2.0 | 启发并用于 **PRISMA 阶段 3** 主动学习文献筛选排序引擎（TF-IDF + 动态双重平衡 + Naive Bayes / LR / SVM + SAFE 停止规则与发现曲线；*Nature Machine Intelligence*, `10.1038/s42256-020-00287-7`） |
-| **核心科研与运行底层库** | [MediaPipe](https://github.com/google-ai-edge/mediapipe)、[openSMILE](https://github.com/audeering/opensmile-python)、[MNE-Python](https://github.com/mne-tools/mne-python)、[SHAP](https://github.com/shap/shap)、[scikit-learn](https://github.com/scikit-learn/scikit-learn)、[XGBoost](https://github.com/dmlc/xgboost)、[PyTorch](https://github.com/pytorch/pytorch)、[statsmodels](https://github.com/statsmodels/statsmodels)、[Plotly](https://github.com/plotly/plotly.py)、[OpenCV](https://github.com/opencv/opencv)、[Ollama](https://github.com/ollama/ollama)、[uv](https://github.com/astral-sh/uv) | Apache-2.0 / MIT / BSD | 确定性多模态特征提取、脑电地形图、可解释机器学习、互动可视化、本地离线大模型与免安装便携运行环境 |
+| OpenScientist | [openscientist-io/openscientist](https://github.com/openscientist-io/openscientist) | Open-Source | 启发并用于 阶段 4.3 科学证伪、反例压力测试与假设证据树审计 |
+| PaperPush（Pachter Lab） | [pachterlab/paperpush](https://github.com/pachterlab/paperpush) | BSD-2-Clause | 启发并用于 阶段 5.5 投稿前技术合规体检（90+ 期刊规则、双盲匿名泄漏扫描、`.sub` 元数据与 OpenAlex 无利益冲突审稿人检索） |
+| BabelDOC（沉浸式翻译团队） | [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC) | Open-Source | 启发并用于 双语 PDF 精读器 与双栏学术论文版面保真提取流程 |
+| ASReview（van de Schoot et al., 2021） | [asreview/asreview](https://github.com/asreview/asreview) | Apache-2.0 | 启发并用于 PRISMA 阶段 3 主动学习文献筛选排序引擎（TF-IDF + 动态双重平衡 + Naive Bayes / LR / SVM + SAFE 停止规则与发现曲线；*Nature Machine Intelligence*, `10.1038/s42256-020-00287-7`） |
+| 核心科研与运行底层库 | [MediaPipe](https://github.com/google-ai-edge/mediapipe)、[openSMILE](https://github.com/audeering/opensmile-python)、[MNE-Python](https://github.com/mne-tools/mne-python)、[SHAP](https://github.com/shap/shap)、[scikit-learn](https://github.com/scikit-learn/scikit-learn)、[XGBoost](https://github.com/dmlc/xgboost)、[PyTorch](https://github.com/pytorch/pytorch)、[statsmodels](https://github.com/statsmodels/statsmodels)、[Plotly](https://github.com/plotly/plotly.py)、[OpenCV](https://github.com/opencv/opencv)、[Ollama](https://github.com/ollama/ollama)、[uv](https://github.com/astral-sh/uv) | Apache-2.0 / MIT / BSD | 确定性多模态特征提取、脑电地形图、可解释机器学习、互动可视化、本地离线大模型与免安装便携运行环境 |
