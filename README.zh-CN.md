@@ -235,3 +235,13 @@ PsychAI Scientist 在研发与方法学设计中参考并整合了以下优秀�
 | BabelDOC（沉浸式翻译团队） | [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC) | Open-Source | 启发并用于 双语 PDF 精读器 与双栏学术论文版面保真提取流程 |
 | ASReview（van de Schoot et al., 2021） | [asreview/asreview](https://github.com/asreview/asreview) | Apache-2.0 | 启发并用于 PRISMA 阶段 3 主动学习文献筛选排序引擎（TF-IDF + 动态双重平衡 + Naive Bayes / LR / SVM + SAFE 停止规则与发现曲线；*Nature Machine Intelligence*, `10.1038/s42256-020-00287-7`） |
 | 核心科研与运行底层库 | [MediaPipe](https://github.com/google-ai-edge/mediapipe)、[openSMILE](https://github.com/audeering/opensmile-python)、[MNE-Python](https://github.com/mne-tools/mne-python)、[SHAP](https://github.com/shap/shap)、[scikit-learn](https://github.com/scikit-learn/scikit-learn)、[XGBoost](https://github.com/dmlc/xgboost)、[PyTorch](https://github.com/pytorch/pytorch)、[statsmodels](https://github.com/statsmodels/statsmodels)、[Plotly](https://github.com/plotly/plotly.py)、[OpenCV](https://github.com/opencv/opencv)、[Ollama](https://github.com/ollama/ollama)、[uv](https://github.com/astral-sh/uv) | Apache-2.0 / MIT / BSD | 确定性多模态特征提取、脑电地形图、可解释机器学习、互动可视化、本地离线大模型与免安装便携运行环境 |
+
+---
+
+## 第三方开源授权与版权宣告
+
+本项目整合、封装或改写参考了多项开源科研项目与工具函数库，包括 **ASReview**（Apache-2.0）、**OpenScientist**（Apache-2.0）、**BabelDOC**（AGPL-3.0）、**PaperPush**（GPL-3.0）、**IS2AI 红外热成像地标**（MIT）、**MediaPipe**（Apache-2.0）、**PyMuPDF**（AGPL-3.0）、**openSMILE**（Python 封装为 MIT，但底层引擎仅限**非商业学术研究免费使用**，商业用途需另向 audEERING GmbH 获取授权），以及公开教学数据集（**CREMA-D** ODbL v1.0、**BIDMC** ODC-By v1.0、**NeuroKit2** MIT、**GoEmotions** Apache-2.0、**KTH / UCI EEG** 学术研究授权）。
+
+- 所有改写或整合自 Apache-2.0、MIT、BSD、GPL-3.0 与 AGPL-3.0 项目的模块均与本仓库授权条款完全兼容，并依法保留原作者版权声明与修改说明（不代表原作者或机构的背书）。
+- 公开数据集一律保留其原始授权条款，**不适用**本仓库的代码开源协议，仅供学术研究与教学示范。
+- 完整第三方开源软件、预训练模型与数据集授权清册请见 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。
